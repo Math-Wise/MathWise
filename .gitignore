@@ -1,0 +1,7 @@
+# Files Windows and macOS create on their own
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Files set aside to be deleted
+_to_delete/

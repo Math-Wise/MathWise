@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MathWise</title>
+  <meta name="description" content="Free math skill practice, concept lessons and daily review.">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- KaTeX typesets the math. If it cannot load, the site falls back to plain text. -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" id="home-link">MathWise</a>
+    <span class="tag">free, no account needed</span>
+  </header>
+
+  <main id="app"></main>
+
+  <footer class="site-footer">
+    <p>
+      MathWise is free for everyone. If it helps you, you can
+      <a id="donate-link" href="#donate">chip in to keep it running</a>.
+    </p>
+    <p class="small">
+      Your progress is saved only in this browser. Nothing is sent anywhere.
+      <button type="button" id="sound-btn" class="linkish" aria-pressed="true">Sound: on</button> ·
+      <button type="button" id="export-btn" class="linkish">Download my data</button> ·
+      <button type="button" id="reset-btn" class="linkish">Reset my progress</button>
+    </p>
+  </footer>
+
+  <script src="js/core.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/arithmetic.js"></script>
+  <script src="js/estimation.js"></script>
+  <script src="js/equivalence.js"></script>
+  <script src="js/concepts.js"></script>
+  <script src="js/quadratics.js"></script>
+  <script src="js/review.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
