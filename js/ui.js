@@ -17,9 +17,9 @@
      { key, d, label, kind:'input'|'choice'|'form', html, choices?, answerIndex?, check?(str)->bool|null,
        explain(ok, picked)->html, placeholder?, symbols?, badInput? }
      A 'form' question supplies formHtml (inputs marked data-f="name", groups marked
-     data-field="name") and grade(values) -> {error} | {ok, marks:{name:bool}}. It may also
+     data-field="name") and grade(values) -> {error} | {pending} | {ok, marks:{name:bool}}. It may also
      supply onRender(root) (called once the form is on screen) and afterCheck(ok, result, root)
-     (called after each check). A sound plays on every check: soft chime if right, soft tone if not. */
+     (called after each check). split: true puts the graph and the answers side by side. A sound plays on every check: soft chime if right, soft tone if not. */
   MW.ui.session = function (root, cfg) {
     const results = [];
     let n = 0, q = null, answered = false, timer = null;
@@ -52,9 +52,9 @@
         '<span style="flex:1"></span><button type="button" id="quit">Quit</button></div>' +
         '<div class="progress"><span style="width:' + (n / cfg.count * 100) + '%"></span></div>' +
         '<div class="qlabel muted small">' + esc(q.label) + '</div>' +
-        '<div class="qprompt">' + q.html + '</div>' + ans +
+        '<div class="qbody' + (q.split ? ' split' : '') + '"><div class="qprompt">' + q.html + '</div><div class="qside">' + ans +
         '<div class="feedback" id="fb" role="status" aria-live="polite"></div>' +
-        '<div class="row"><button type="button" class="primary" id="nextq" hidden>' + (lastQ ? 'See results' : 'Next') + '</button></div></div>';
+        '<div class="row"><button type="button" class="primary" id="nextq" hidden>' + (lastQ ? 'See results' : 'Next') + '</button></div></div></div></div>';
 
       root.querySelector('#quit').addEventListener('click', () => { clearTimeout(timer); timer = null; cfg.onExit(); });
       root.querySelector('#nextq').addEventListener('click', advance);
@@ -71,12 +71,15 @@
           const vals = {};
           form.querySelectorAll('[data-f]').forEach(el => { vals[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
           const res = q.grade(vals);
+          if (res && res.pending) return;                         // a step inside the question, not the final check
           if (res && res.error) { const fb = root.querySelector('#fb'); fb.className = 'feedback bad'; fb.textContent = res.error; return; }
           finish(res.ok, res);
         });
         const first = form.querySelector('[data-f]');
         if (first) first.focus({ preventScroll: true });
         if (q.onRender) q.onRender(root);                       // lets a question wire up its own controls
+        // On a phone, start with the graph at the top so the answers fit under it.
+        if (q.split && window.innerWidth < 720) root.querySelector('.qbody').scrollIntoView({ block: 'start' });
       } else {
         const input = root.querySelector('#ans');
         root.querySelectorAll('.sym').forEach(b => b.addEventListener('click', () => {
@@ -97,8 +100,8 @@
     function finish(ok, picked) {
       if (answered) return;
       answered = true;
-      MW.store.record(q.key, q.d, ok ? 1 : 0);
-      results.push({ key: q.key, ok });
+      if (cfg.record !== false) MW.store.record(q.key, q.d, ok ? 1 : 0);   // a test-in saves its own results
+      results.push({ key: q.key, d: q.d, ok });
       if (MW.sound) MW.sound.play(ok);                          // quiet chime or soft low tone
       const fb = root.querySelector('#fb');
       fb.className = 'feedback ' + (ok ? 'good' : 'bad') + (q.fullFeedback ? ' full' : '');
@@ -117,7 +120,7 @@
         });
       } else if (q.kind === 'form') {
         // Mark each box group right or wrong (picked is the grade result {ok, marks}).
-        root.querySelectorAll('#f input, #f select, #f button').forEach(b => { b.disabled = true; });
+        root.querySelectorAll('#f input, #f select, #f button').forEach(b => { b.disabled = true; if (b.type === 'submit') b.classList.add('answered'); });
         Object.keys(picked.marks || {}).forEach(name => {
           const el = root.querySelector('[data-field="' + name + '"]');
           if (el) el.classList.add(picked.marks[name] ? 'ok' : 'bad');
@@ -151,14 +154,43 @@
     return h + '</tbody></table>';
   };
 
+  /* ---------------- unlocking ---------------- */
+  // A question type with `needs` starts out faded. It unlocks for good when every type it needs
+  // reaches Solid, or when the student passes a short test. Anything already practiced is open.
+  const SOLID = 1000, TEST_LEVELS = [0, 0, 1, 1, 2], TEST_PASS = 4;
+  const isSolid = key => { const it = MW.store.get(key); return !!it && it.rating >= SOLID; };
+  const isOpen = s => !s.needs || !s.needs.length || MW.store.has(s.key) || MW.store.flag('unlock:' + s.key);
+  // Unlocks whatever has been earned and returns the types that just opened.
+  MW.ui.checkUnlocks = app => {
+    const opened = app.subs.filter(s => !isOpen(s) && s.needs.every(isSolid));
+    opened.forEach(s => MW.store.setFlag('unlock:' + s.key, true));
+    return opened;
+  };
+  function needText(app, s) {
+    const names = s.needs.map(k => app.subs.find(x => x.key === k).label);
+    if (names.length === 1) return 'Unlocks when ' + names[0] + ' reaches Solid.';
+    return 'Unlocks when ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + ' all reach Solid (' +
+      s.needs.filter(isSolid).length + ' of ' + names.length + ' so far).';
+  }
+
   // Skill-app shell: start screen with one row per question type, then sessions.
   MW.ui.skillApp = function (root, app, onExit) {
     const COUNT = 10;
     function start() {
+      MW.ui.checkUnlocks(app);
       let rows = '';
+      const anyLocked = app.subs.some(s => !isOpen(s));
       app.subs.forEach(s => {
         const it = MW.store.get(s.key);
-        rows += '<div class="subrow"><div class="subinfo"><strong>' + esc(s.label) + '</strong>' +
+        if (!isOpen(s)) {
+          rows += '<div class="subrow locked"><div class="subinfo"><strong>' + esc(s.label) + '</strong>' +
+            '<div class="muted small">' + esc(s.blurb) + '</div></div>' +
+            '<div class="substat small muted">' + esc(needText(app, s)) + '</div>' +
+            '<button type="button" data-test="' + s.key + '" aria-label="Test in to ' + esc(s.label) + '">Test in</button></div>';
+          return;
+        }
+        const fresh = s.needs && s.needs.length && !MW.store.has(s.key);      // unlocked but not tried yet
+        rows += '<div class="subrow' + (fresh ? ' fresh' : '') + '"><div class="subinfo"><strong>' + esc(s.label) + '</strong>' + (fresh ? ' <span class="pill pill-due">New</span>' : '') +
           '<div class="muted small">' + esc(s.blurb) + '</div></div>' +
           '<div class="substat">' + MW.ui.meter(it) + '<span class="small muted">' +
           (it ? MW.ui.levelName(it.rating) + ' · ' + it.attempts + ' answered' : 'Not started') + '</span></div>' +
@@ -169,11 +201,49 @@
         '<button type="button" id="back">← Home</button></div>' +
         '<p class="muted">' + esc(app.intro) + '</p>' +
         '<div class="row"><button type="button" class="primary" id="mixed">Start mixed practice</button>' +
-        '<span class="muted small">' + COUNT + ' questions, a blend of every type. It starts easy and gets harder as you answer correctly.</span></div>' +
-        '<h3>Practice one type</h3><div class="subrows">' + rows + '</div></div>';
+        '<span class="muted small">' + COUNT + ' questions, a blend of every ' + (anyLocked ? 'unlocked ' : '') + 'type. It starts easy and gets harder as you answer correctly.</span></div>' +
+        '<h3>Practice one type</h3>' +
+        (anyLocked ? '<p class="muted small">Faded types unlock as you improve. Already know one? Test in: get ' + TEST_PASS + ' of ' + TEST_LEVELS.length + ' right.</p>' : '') +
+        '<div class="subrows">' + rows + '</div>' +
+        '<div class="note small"><strong>About these levels.</strong> They show your growth in MathWise activities. ' +
+        'They are practice measures, not a standardized test, and are not yet compared with grade-level benchmarks.</div></div>';
       root.querySelector('#back').addEventListener('click', onExit);
       root.querySelector('#mixed').addEventListener('click', () => run(null));
       root.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => run(b.dataset.sub)));
+      root.querySelectorAll('[data-test]').forEach(b => b.addEventListener('click', () => testIn(b.dataset.test)));
+    }
+
+    // Five questions, easy to medium. Results count toward the student's level only if they pass,
+    // so a missed test costs nothing.
+    function testIn(key) {
+      const s = app.subs.find(x => x.key === key), seen = {};
+      MW.ui.session(root, {
+        title: app.title + ' — ' + s.label + ' test', count: TEST_LEVELS.length, record: false,
+        next(i) {
+          let q;
+          for (let t = 0; t < 30; t++) { q = app.makeTest(key, TEST_LEVELS[i]); if (!seen[q.html]) break; }
+          seen[q.html] = true;
+          return q;
+        },
+        onFinish(results) {
+          const right = results.filter(r => r.ok).length, passed = right >= TEST_PASS;
+          if (passed) {
+            MW.store.setFlag('unlock:' + key, true);
+            results.forEach(r => MW.store.record(r.key, r.d, r.ok ? 1 : 0));
+          }
+          root.innerHTML = '<div class="card"><h2>' + (passed ? esc(s.label) + ' unlocked ✓' : 'Not yet') + '</h2>' +
+            '<p><strong>' + right + ' of ' + results.length + '</strong> correct. ' +
+            (passed ? 'You tested in, so this type is open from now on.'
+              : 'You need ' + TEST_PASS + ' to test in. This did not change your levels, and you can try again any time.') + '</p>' +
+            (passed ? '' : '<p class="muted">' + esc(needText(app, s)) + '</p>') +
+            '<div class="row"><button type="button" class="primary" id="go">' + (passed ? 'Practice ' + esc(s.label) : 'Try the test again') + '</button>' +
+            '<button type="button" id="toapp">Back to ' + esc(app.title) + '</button></div></div>';
+          root.querySelector('#go').addEventListener('click', () => (passed ? run(key) : testIn(key)));
+          root.querySelector('#toapp').addEventListener('click', start);
+          root.querySelector('#go').focus();
+        },
+        onExit: start
+      });
     }
 
     function run(focusKey) {
@@ -185,15 +255,16 @@
         next() {
           let key = focusKey;
           if (!key) {
-            const pool = app.subs.map(s => s.key).filter(k => k !== lastKey);
+            const pool = app.subs.filter(isOpen).map(s => s.key).filter(k => k !== lastKey);
             key = MW.choice(pool);
           }
           lastKey = key;
           return app.make(key);
         },
         onFinish(results) {
-          const right = results.filter(r => r.ok).length;
+          const right = results.filter(r => r.ok).length, opened = MW.ui.checkUnlocks(app);
           root.innerHTML = '<div class="card"><h2>Round complete</h2><p><strong>' + right + ' of ' + results.length + '</strong> correct.</p>' +
+            (opened.length ? '<p class="unlocked"><strong>New type unlocked:</strong> ' + esc(opened.map(s => s.label).join(', ')) + '</p>' : '') +
             MW.ui.breakdown(results) +
             '<div class="row"><button type="button" class="primary" id="again">Practice again</button>' +
             '<button type="button" id="toapp">Back to ' + esc(app.title) + '</button>' +

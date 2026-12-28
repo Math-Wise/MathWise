@@ -41,21 +41,28 @@ a { color: var(--accent); }
 .pill-due { background: var(--accent); color: var(--accent-ink); }
 .pill-done { background: var(--good-soft); color: var(--good); }
 
-/* meters and mini lists */
+/* meters and skill cards */
 .meter { display: inline-block; width: 90px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; vertical-align: middle; }
 .meter > span { display: block; height: 100%; background: var(--accent); }
 .meter.empty { opacity: .5; }
-.mini { list-style: none; margin: 0 0 14px; padding: 0; }
-.mini li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-.mini-label { flex: 1 1 auto; font-size: .92rem; }
-.mini-level { width: 6.5em; text-align: right; white-space: nowrap; }
-.mini .meter { width: 56px; flex: none; }
+.skill-card { display: flex; flex-direction: column; align-items: flex-start; }
+.skill-card p { margin-top: 0; }
+.skill-card button { margin-top: auto; }
 
 /* skill app start screen */
 .subrows { display: grid; gap: 4px; }
 .subrow { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .substat { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-@media (max-width: 560px) { .subrow { grid-template-columns: 1fr auto; } .substat { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; } }
+@media (max-width: 560px) { .subrow { grid-template-columns: 1fr auto; } .substat { order: 3; grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; } }
+
+.card .row + h3 { margin-top: 20px; }
+.subrow button { min-width: 6.2em; }
+.subrow.locked .subinfo { opacity: .6; }
+.subrow.locked .substat { max-width: 15em; text-align: right; }
+.subrow.locked button { background: none; border-style: dashed; }
+.subrow.fresh { background: var(--accent-soft); border-radius: 8px; padding: 10px; }
+.unlocked { background: var(--good-soft); border-radius: 8px; padding: 10px 14px; }
+@media (max-width: 560px) { .subrow.locked .substat { max-width: none; text-align: left; } }
 
 /* question runner */
 .progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 14px; }
@@ -93,20 +100,22 @@ a { color: var(--accent); }
 .table th, .table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
 
 /* concepts */
-.course { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
-.course summary { cursor: pointer; padding: 14px 18px; }
+.topic { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+.topic summary { cursor: pointer; padding: 14px 18px; }
 .concepts { list-style: none; margin: 0; padding: 0 8px 8px; }
 .concept-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 10px 10px; }
 .concept-link:hover { background: var(--accent-soft); }
 .c-title { flex: 1 1 auto; }
 .tag-chip { font-size: .75rem; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 999px; }
+.objective { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 16px; margin: 14px 0; }
+.objective p { margin: 2px 0 0; font-size: 1.1rem; }
 .steps { padding-left: 1.2rem; }
 .steps li { margin: 4px 0; }
 .site-footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 32px; }
 
 /* quadratics lesson: graph, hot spots, answer boxes */
 .qgraph { max-width: 520px; margin: 8px auto 14px; }
-.qgraph .eq { text-align: center; font-size: 1.5rem; margin: 4px 0 6px; overflow-x: auto; }
+.qgraph .eq { text-align: center; font-size: 1.5rem; margin: 4px 0 6px; white-space: nowrap; }
 svg.qg { width: 100%; height: auto; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
 svg.qg .grid { stroke: var(--line); stroke-width: 1; }
 svg.qg .axis { stroke: var(--ink); stroke-width: 2; }
@@ -155,3 +164,77 @@ svg.qg .axisline.bad { stroke: var(--bad); stroke-dasharray: 3 5; }
 .qfield .none input { width: 1.1rem; height: 1.1rem; }
 .qfield.ok { border-color: var(--good); background: var(--good-soft); }
 .qfield.bad { border-color: var(--bad); background: var(--bad-soft); }
+
+/* quadratics lesson: "mark it on the graph" questions */
+.pstep { padding: 10px 14px; background: var(--accent-soft); border-radius: 10px; }
+.pstep #pnav { margin-top: 8px; }
+.pstep #pnav button { padding: 7px 14px; }
+.pstep .ask { font-size: 1.15rem; font-weight: 600; }
+.placing #gwrap { cursor: crosshair; touch-action: manipulation; border-radius: 10px; }
+.placing #gwrap:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+svg.qg .placed .axisline { stroke-width: 5; }
+svg.qg .placed .dot { fill: var(--muted); }
+svg.qg .placed .axisline { stroke: var(--muted); }
+svg.qg .placed.now .dot { fill: var(--accent); }
+svg.qg .placed.now .axisline { stroke: var(--accent); }
+.placedlist { display: grid; gap: 4px; margin: 0 0 10px; }
+svg.qg .cursor { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+
+/* Graph questions: graph and answers together on one screen. Side by side when there is room;
+   on phones the graph stays pinned at the top while the answers scroll under it. */
+.split .qgraph { width: 100%; max-width: 430px; margin: 0 auto; position: sticky; top: 8px; }
+.split #gwrap { max-width: max(250px, min(430px, calc(100vh - 290px))); margin: 0 auto; }
+.split.hunt #gwrap { max-width: max(250px, min(430px, calc(100vh - 350px))); }
+.split .qgraph .eq { font-size: 1.25rem; margin: 0 0 4px; }
+.split .qprompt { display: contents; }
+.split .qfields { gap: 4px; margin: 0 0 6px; }
+.split .qfield { padding: 4px 8px; }
+.split .qfield .fl { min-width: 0; }
+.split .qfield .fl { font-size: .95rem; }
+.split .qfield input[type=text].wide { flex: 1 1 7.5em; width: 7.5em; min-width: 0; }
+.split .qfields > p { margin: 4px 0; }
+.split .qfield input[type=text]:not(.wide) { width: 3.2em; padding: 5px 4px; }
+.split .qfield .rootboxes { gap: 4px 6px; }
+.split .qfield .rootboxes .fl { flex-basis: 100%; }
+.split .qfield .pt { margin-right: 0; gap: 4px; }
+.split #f button[type="submit"].answered { display: none; }
+.split .feedback { min-height: 0; margin: 10px 0 8px; }
+.split .pstep { margin-bottom: 8px; }
+.split .placedlist .qfield { justify-content: space-between; padding: 2px 8px; }
+.pstep .fact { margin-top: 6px; }
+svg.qg .ghost { opacity: .55; pointer-events: none; }
+svg.qg .ghost.dot { fill: var(--accent); }
+svg.qg .ghost.axisline { stroke: var(--accent); stroke-width: 5; }
+@media (min-width: 720px) {
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .split .qtext { grid-column: 1 / -1; margin: 0 0 8px; }
+}
+@media (max-width: 719px) {
+  .split .qgraph { max-width: none; top: 0; z-index: 1; background: var(--card); padding: 4px 0; }
+  .split #gwrap, .split.hunt #gwrap { max-width: max(210px, min(100%, 38vh)); }
+  .split .qside { margin-top: 8px; }
+  .split .qfield .fl { flex-basis: auto; font-size: .95rem; }
+  .split .placedlist .qfield { font-size: .95rem; }
+  .split svg.qg .tk { font-size: 17px; }
+  .split .qtext { font-size: 1rem; }
+}
+
+/* zooming in on a graph */
+.eqrow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 6px; }
+.eqrow .eq { grid-column: 2; }
+.eqrow .zoomreset { grid-column: 3; justify-self: end; padding: 3px 8px; font-size: .8rem; white-space: nowrap; color: var(--accent); border-color: var(--accent); }
+#gwrap.canzoom { cursor: zoom-in; }
+#gwrap { touch-action: manipulation; }
+#gwrap.canpan { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#gwrap.canpan.panning { cursor: grabbing; }
+#gwrap:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+svg.qg .curve { stroke-width: calc(3.5px / var(--z, 1)); }
+svg.qg .grid { stroke-width: calc(1px / var(--z, 1)); }
+svg.qg .axis { stroke-width: calc(2px / var(--z, 1)); }
+/* marks keep their size on screen while the graph grows under them */
+svg.qg .dot.good, svg.qg .rv:has(> .xline) { transform-box: fill-box; transform-origin: center; transform: scale(calc(1 / var(--z, 1))); }
+svg.qg .rv .axisline { stroke-width: calc(3px / var(--z, 1)); }
+@media (max-width: 370px) {
+  .split .qgraph .eq { font-size: 1rem; }
+  .eqrow .zoomreset { font-size: .72rem; padding: 3px 6px; }
+}

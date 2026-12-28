@@ -156,13 +156,19 @@
     };
   }
 
-  const subs = Object.keys(SUBS).map(id => ({ key: 'est:' + id, label: SUBS[id].label, blurb: SUBS[id].blurb }));
+  // The four basic operations are open from the start. The others unlock once every type listed
+  // here reaches the Solid level, or when the student passes the short test (see ui.js).
+  const NEEDS = { exp: ['mul'], rad: ['exp'], ops: ['add', 'sub', 'mul', 'div'] };
+  const subs = Object.keys(SUBS).map(id => ({
+    key: 'est:' + id, label: SUBS[id].label, blurb: SUBS[id].blurb, needs: (NEEDS[id] || []).map(n => 'est:' + n)
+  }));
   subs.forEach(s => MW.registry.add({ key: s.key, label: s.label, group: 'Estimation', make: () => make(s.key.slice(4)) }));
   MW.apps.estimation = {
     id: 'estimation', title: 'Estimation',
     blurb: 'Pick the closest estimate from nice numbers. Builds number sense and a check on your own answers.',
     intro: 'Choose the best estimate. There is always one clearly closest choice, so round the numbers first and move quickly.',
     subs, make: key => make(key.slice(4)),
+    makeTest: (key, level) => make(key.slice(4), level),
     _make: make, _levels: id => SUBS[id].levels.length
   };
 })();

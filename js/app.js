@@ -29,20 +29,14 @@
   }
 
   function skillCard(a) {
-    let rows = '';
-    a.subs.forEach(s => {
-      const it = MW.store.get(s.key);
-      rows += '<li><span class="mini-label">' + esc(s.label) + '</span>' + MW.ui.meter(it) +
-        '<span class="small muted mini-level">' + (it ? MW.ui.levelName(it.rating) : '—') + '</span></li>';
-    });
-    return '<section class="card"><h3>' + esc(a.title) + '</h3><p class="muted">' + esc(a.blurb) + '</p>' +
-      '<ul class="mini">' + rows + '</ul><button type="button" class="primary" data-go="' + a.id + '">Practice</button></section>';
+    return '<section class="card skill-card"><h3>' + esc(a.title) + '</h3><p class="muted">' + esc(a.blurb) + '</p>' +
+      '<button type="button" class="primary" data-go="' + a.id + '" aria-label="Practice ' + esc(a.title) + '">Practice</button></section>';
   }
 
   function conceptsSection() {
     let h = '';
-    MW.concepts.COURSES.forEach(course => {
-      const list = MW.concepts.LIST.filter(c => c.course === course.id);
+    MW.concepts.TOPICS.forEach(topic => {
+      const list = MW.concepts.LIST.filter(c => c.topic === topic.id);
       let items = '';
       list.forEach(c => {
         const prog = MW.concepts.progress(c.id);
@@ -53,7 +47,7 @@
           '<span class="c-status small muted">' + (ready ? (prog.length ? prog.map(p => (c.tiers.length > 1 ? p.tier + ' ' : '') + p.correct + '/' + p.attempts + (c.tiers.length > 1 ? '' : ' correct')).join(' · ') : 'Ready') : 'Coming soon') + '</span>' +
           '</button></li>';
       });
-      h += '<details class="course"><summary><strong>' + esc(course.name) + '</strong> <span class="muted small">' + list.length + ' concepts</span></summary><ul class="concepts">' + items + '</ul></details>';
+      h += '<details class="topic"><summary><strong>' + esc(topic.name) + '</strong> <span class="muted small">' + list.length + (list.length === 1 ? ' lesson' : ' lessons') + '</span></summary><ul class="concepts">' + items + '</ul></details>';
     });
     return h;
   }
@@ -64,10 +58,8 @@
       '<h2 class="section-h">Skills</h2>' +
       '<p class="muted section-p">Quick, adaptive practice that builds the fluency every math course depends on.</p>' +
       '<div class="grid">' + SKILL_ORDER.map(id => skillCard(MW.apps[id])).join('') + '</div>' +
-      '<div class="note small"><strong>About these levels.</strong> They show your growth in MathWise activities. ' +
-      'They are practice measures, not a standardized test, and are not yet compared with grade-level benchmarks.</div>' +
       '<h2 class="section-h">Concepts</h2>' +
-      '<p class="muted section-p">Learn an idea by exploring it first, then see it worked and try it yourself. Lessons are being added course by course.</p>' +
+      '<p class="muted section-p">Each lesson starts with its objective, then helps you reach it and practice. Lessons are being added topic by topic.</p>' +
       conceptsSection();
   }
 
