@@ -8,8 +8,9 @@
 //           the y-intercept, the axis of symmetry and the vertex in that order, with optional hints
 //           (each one confirmed first). After each answer they write how they found it, then pick
 //           the explanation closest to theirs. Written explanations are never saved or sent.
-//   Part 3  Practice: rounds of 10, tracked as ONE skill. Two questions on each characteristic
-//           plus two on naming the form. Two wrong in a row offers a review of the lesson.
+//   Part 3  Practice: rounds of 10, tracked as ONE skill. Short questions on each characteristic, one
+//           on naming the form, and one to three hard questions that ask for all four characteristics
+//           with nothing filled in. Two wrong in a row offers a review of the lesson.
 // a is always 1, so every quadratic is y = (x + q)(x + s). Practice also has perfect squares, written
 // as a repeated factor such as (x + 3)(x + 3). Every answer is a whole number (see buildPools).
 // In Parts 1 and 2 the two equations are buttons: each opens a pop-up that says what that form is.
@@ -176,13 +177,19 @@
     return 'The axis of symmetry is ' + T('x = ' + tex(m.h), '.') + ' Putting that x-value into either form gives ' + T('y = ' + tex(m.k), ',') + ' so the vertex is ' + T(ptTex(m.h, m.k), '.');
   }
 
-  // The full work behind an answer, for "Show me the answer": each line of math with a note on what
-  // to do next or what it means. (Lesson quadratics only: a is 1 and there are two roots.)
+  // The full work behind an answer, for "Show me the answer" and for misses in practice: each line of
+  // math with a note on what to do next or what it means. (a is always 1.)
   function work(m, kind) {
     const plain = (p, q) => factorTex(p, q).slice(1, -1), inp = n => signedTex(n);
     const plug = (n, x) => inp(x) + (n < 0 ? ' - ' : ' + ') + Math.abs(n);
     const or = (l, r) => l + ' \\;\\text{ or }\\; ' + r, and = (l, r) => l + ' \\;\\text{ and }\\; ' + r;
     const table = rows => '<div class="work">' + rows.map(r => '<div class="wm">' + MW.tex(r[0]) + '</div><div class="wn">' + r[1].replace(/([xy])-(?=[a-z])/g, '$1\u2011') + '</div>').join('') + '</div>';
+    const one = m.roots.length === 1;
+    if (kind === 'xint' && one) return table([
+      [facTex(m), 'Both factors are the same, so set the factor equal to 0 once'],
+      [plain(m.p, m.q) + ' = 0', 'Solve for the x-value'],
+      ['x = ' + tex(m.r1), 'This is the x-value that creates an output of 0'],
+      [ptTex(m.r1, 0), 'This is the only x-intercept']]);
     if (kind === 'xint') return table([
       [facTex(m), 'Set each factor equal to 0'],
       [or(plain(m.p, m.q) + ' = 0', plain(m.r, m.s) + ' = 0'), 'Solve for each x-value'],
@@ -190,10 +197,12 @@
       [and(ptTex(m.r1, 0), ptTex(m.r2, 0)), 'These are the x-intercepts']]);
     if (kind === 'yint') return table([
       [stdTex(m), 'Input 0 for each x'],
-      ['y = (0)^{2}' + (m.b < 0 ? ' - ' : ' + ') + coef(m.b) + '(0)' + (m.c < 0 ? ' - ' : ' + ') + Math.abs(m.c), 'Simplify'],
+      ['y = (0)^{2}' + (m.b ? (m.b < 0 ? ' - ' : ' + ') + coef(m.b) + '(0)' : '') + (m.c < 0 ? ' - ' : ' + ') + Math.abs(m.c), 'Simplify'],
       ['y = ' + tex(m.c), 'This is the output when x is 0. It is also the c value'],
       [ptTex(0, m.c), 'This is the y-intercept']]);
-    if (kind === 'axis') return table([
+    if (kind === 'axis') return table(one ? [
+      ['x = ' + tex(m.r1), 'This is the only root, so the axis of symmetry goes right through it'],
+      ['x = ' + tex(m.h), 'This is the axis of symmetry']] : [
       [and('x = ' + tex(m.r1), 'x = ' + tex(m.r2)), 'These are the roots. Add them together and divide by 2'],
       ['x = \\dfrac{' + tex(m.r1) + ' + ' + paren(m.r2) + '}{2}', 'Simplify'],
       ['x = \\dfrac{' + tex(m.r1 + m.r2) + '}{2}', 'Divide'],
@@ -215,20 +224,20 @@
   const box = (name, label) => '<input type="text" data-f="' + name + '" aria-label="' + label + '" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false">';
   const fs = t => '<span class="fs">' + t + '</span>';
   const point = (l, r) => '<span class="pt">' + fs('(') + l + fs(',') + r + fs(')') + '</span>';
-  function fields(kind, maybeOne) {
+  // one: the parabola has a single x-intercept, so ask for it once.
+  function fields(kind, one) {
     const inner = {
-      xint: () => point(box('r1', 'First x-intercept, x value'), fs('0')) + point(box('r2', 'Second x-intercept, x value'), fs('0')),
+      xint: () => one ? point(box('r1', 'x-intercept, x value'), fs('0')) : point(box('r1', 'First x-intercept, x value'), fs('0')) + point(box('r2', 'Second x-intercept, x value'), fs('0')),
       yint: () => point(fs('0'), box('y', 'y-intercept, y value')),
       axis: () => '<span class="pt">' + fs('x =') + box('x', 'Axis of symmetry, x equals') + '</span>',
       vertex: () => point(box('x', 'Vertex, x value'), box('y', 'Vertex, y value'))
     }[kind]();
-    return '<div class="qfields"><div class="qfield" data-field="' + kind + '">' + inner + '</div>' +
-      (maybeOne && kind === 'xint' ? '<p class="muted small">If there is only one x-intercept, leave the second box blank.</p>' : '') + '</div>';
+    return '<div class="qfields"><div class="qfield" data-field="' + kind + '">' + inner + '</div></div>';
   }
   // -> {error} | {ok, marks, typed, some}   typed: points or an axis to draw; some: one of two parts is right
   function grade(m, kind, v) {
     const blank = n => String(v[n] == null ? '' : v[n]).trim() === '';
-    const names = { xint: ['r1', 'r2'], yint: ['y'], axis: ['x'], vertex: ['x', 'y'] }[kind], got = {};
+    const names = { xint: m.roots.length === 1 ? ['r1'] : ['r1', 'r2'], yint: ['y'], axis: ['x'], vertex: ['x', 'y'] }[kind], got = {};
     const done = names.filter(n => !blank(n));
     if (!done.length || (kind === 'vertex' && done.length < 2)) return { error: names.length > 1 ? 'Fill in the boxes first.' : 'Fill in the box first.' };
     for (const n of done) { got[n] = read(v[n]); if (!got[n]) return { error: 'Use numbers like 3 or -2 in the boxes.' }; }
@@ -506,15 +515,19 @@
   const PROMPT = { xint: 'What are the x-intercepts?', yint: 'What is the y-intercept?', axis: 'What is the axis of symmetry?', vertex: 'What is the vertex?' };
 
   function makeKind(kind, shape) {
-    const m = pick(shape);
+    const m = pick(shape), one = m.roots.length === 1;
     return {
       key: SKILL, d: LEVEL[kind], label: 'Standard and factored form', kind: 'form', split: true,
       html: '<p class="qtext">Both equations are the same quadratic.</p><div class="qgraph"><div id="forms">' + forms(m, {}) + '</div>' +
         '<div class="eqrow"><button type="button" class="zoomreset" id="zoomreset" hidden>Reset graph</button></div><div id="gwrap" hidden></div>' +
         '<div class="legend small" id="legend" hidden><span class="sw good"></span> correct answer <span class="sw bad"></span> your answer</div></div>',
-      formHtml: '<div class="pstep"><div class="ask">' + PROMPT[kind] + '</div></div>' + fields(kind, true),
-      grade: v => grade(m, kind, v),
-      explain: ok => (ok ? '' : answerText(m, kind) + ' ') + why(m, kind),
+      formHtml: '<div class="pstep"><div class="ask">' + (one && kind === 'xint' ? 'What is the x-intercept?' : PROMPT[kind]) + '</div></div>' + fields(kind, one),
+      grade(v) {                                                      // a blank box is a reminder, not a wrong answer
+        if (kind === 'xint' && !one && !String(v.r1).trim() !== !String(v.r2).trim()) return { error: 'Fill in both boxes first. There are two x-intercepts.' };
+        return grade(m, kind, v);
+      },
+      showsWork: true,
+      explain: ok => (ok ? why(m, kind) : answerText(m, kind) + '<div class="workbox">' + work(m, kind) + '</div>'),
       afterCheck(ok, res, root) {                                     // show the graph: right answer in green, a miss in red
         const good = marks(m, kind).filter(k => kind !== 'axis' || k.type === 'axis').map(k => Object.assign({}, k, { cls: 'good' }));
         const seen = MW.quad.view(m), wrong = [];
@@ -539,6 +552,73 @@
     if (kind === 'axis') return 'The axis of symmetry is ' + T('x = ' + tex(m.h)) + '.';
     return 'The vertex is ' + T(ptTex(m.h, m.k)) + '.';
   }
+  /* Hard format, like the one in the characteristics lesson: all four characteristics in one question, in
+     plain boxes. Nothing shows how to write the answers, so students have to know that an intercept is a
+     point and an axis is an equation. Writing one the wrong way is a reminder, not a wrong answer; the
+     reminder adds an example after two of them, so nobody gets stuck on notation. */
+  const D_HARD = 1100;
+  const ASK_HARD = { xint: 'List every x-intercept.', yint: 'What is the y-intercept?', axis: 'What is the axis of symmetry?', vertex: 'What is the vertex?' };
+  // '(1, 0) and (3, 0)' -> [{x, y}, ...], or null if anything in it is not a point
+  function readPoints(str) {
+    const t = String(str).trim().toLowerCase(), pts = [];
+    let bad = false;
+    const rest = t.replace(/\(([^(),]+),([^(),]+)\)/g, (all, l, r) => {
+      const x = read(l), y = /=/.test(l + r) ? null : read(r);
+      if (!x || !y) bad = true; else pts.push({ x: x.v, y: y.v });
+      return ' ';
+    });
+    return bad || !pts.length || rest.replace(/\b(and|or)\b|[\s,;&]/g, '') !== '' ? null : pts;
+  }
+  function readAxis(str) { return /^\s*x\s*=/i.test(str) ? read(str) : null; }
+
+  function makeHard(shape) {
+    const m = pick(shape);
+    let slips = 0;                                                    // answers written the wrong way so far
+    const row = k => '<div class="qfield" data-field="' + k + '"><span class="fl">' + ASK_HARD[k] + '</span><input type="text" class="wide" data-f="' + k +
+      '" aria-label="' + ASK_HARD[k] + '" autocomplete="off" autocapitalize="off" spellcheck="false"></div>';
+    return {
+      key: SKILL, d: D_HARD, label: 'Standard and factored form', kind: 'form', split: true,
+      html: '<p class="qtext">Find all four characteristics of this quadratic. Type each answer in full.</p><div class="qgraph"><div id="forms">' + forms(m, {}) + '</div>' +
+        '<div class="eqrow"><button type="button" class="zoomreset" id="zoomreset" hidden>Reset graph</button></div><div id="gwrap" hidden></div>' +
+        '<div class="legend small" id="legend" hidden></div><div class="offnote small" id="offnote" hidden></div></div>',
+      formHtml: '<div class="qfields">' + MW.shuffle(KINDS).map(row).join('') + '</div>',
+      grade(v) {
+        if (KINDS.some(k => !String(v[k] == null ? '' : v[k]).trim())) return { error: 'Answer all four before you check.' };
+        const got = { xint: readPoints(v.xint), yint: readPoints(v.yint), axis: readAxis(v.axis), vertex: readPoints(v.vertex) };
+        ['yint', 'vertex'].forEach(k => { if (got[k] && got[k].length > 1) got[k] = null; });
+        const wrongWay = KINDS.filter(k => !got[k]);
+        if (wrongWay.length) {
+          slips += 1;
+          const more = slips > 2, how = { xint: 'Write each x-intercept as a point' + (more ? ', like (2, 0).' : '.'), yint: 'Write the y-intercept as a point' + (more ? ', like (0, 5).' : '.'),
+            axis: 'Write the axis of symmetry as an equation' + (more ? ', like x = 2.' : '.'), vertex: 'Write the vertex as a point' + (more ? ', like (2, -5).' : '.') };
+          return { error: 'Check how you wrote your answers. ' + wrongWay.map(k => how[k]).join(' ') };
+        }
+        const is = (p, x, y) => near(p.x, x) && near(p.y, y), y = got.yint[0], ver = got.vertex[0];
+        const marks = {
+          xint: m.roots.every(r => got.xint.some(p => is(p, r, 0))) && got.xint.every(p => m.roots.some(r => is(p, r, 0))),
+          yint: is(y, 0, m.c), axis: near(got.axis.v, m.h), vertex: is(ver, m.h, m.k)
+        };
+        return { ok: KINDS.every(k => marks[k]), marks, typed: { vertex: ver, axis: got.axis.v, yint: y, roots: got.xint } };
+      },
+      explain: (ok, res) => (ok ? 'You found all four characteristics on your own.'
+        : 'Here is the work for what you missed.' + KINDS.filter(k => !res.marks[k]).map((k, i) =>   // one at a time, so it is not a wall of math
+          '<details class="workbox"' + (i === 0 ? ' open' : '') + '><summary>' + answerText(m, k) + '</summary>' + work(m, k) + '</details>').join('')),
+      showsWork: true,
+      afterCheck(ok, res, root) {                                     // the graph: correct answers in green, misses in red
+        root.querySelector('#gwrap').hidden = false;
+        root.querySelector('#offnote').hidden = false;
+        MW.quad.showAnswers(m, { marks: Object.assign({ roots: res.marks.xint }, res.marks), typed: res.typed }, root);
+        MW.quad.wireZoom(root, m);
+      },
+      _m: m, _kind: 'hard', _shape: shape
+    };
+  }
+  // The share of extra hard questions: none for a new student, rising to 80% as the skill rating goes up.
+  function pHard() {
+    const it = MW.store.get(SKILL), r = it ? it.rating : 800;
+    return Math.max(0, Math.min(0.8, (r - 850) / 350));
+  }
+
   function makeWhich(shape) {
     const m = pick(shape), std = Math.random() < 0.5;
     return {
@@ -550,20 +630,26 @@
       _m: m, _kind: 'which', _shape: shape
     };
   }
-  // Ten questions: each characteristic twice and two on naming the form. Two of the
-  // characteristic questions use a perfect square.
+  // Ten questions. One to three are hard: always one, and up to two more as the student improves. The
+  // rest ask for one characteristic or name the form. Every round has exactly one x-intercept question
+  // with a single root (a perfect square), plus one other short question on a perfect square.
   function roundPlan() {
-    const kinds = MW.shuffle(KINDS.concat(KINDS)), shapes = MW.shuffle(['one', 'one', 'one', 'one', 'one', 'one', 'square', 'square']);
-    const plan = kinds.map((k, i) => ({ kind: k, shape: shapes[i] }));
-    for (let i = 0; i < 2; i++) plan.push({ kind: 'which', shape: MW.choice(['one', 'one', 'square']) });
-    return MW.shuffle(plan);
+    const p = pHard(), nHard = 1 + (Math.random() < p ? 1 : 0) + (Math.random() < p ? 1 : 0);
+    const others = MW.shuffle(['yint', 'axis', 'vertex']);            // others[0] gets the second perfect square
+    const plan = [{ kind: 'which', shape: MW.choice(['one', 'one', 'square']) }], hard = [];
+    KINDS.forEach(k => plan.push({ kind: k, shape: 'one' }, { kind: k, shape: k === 'xint' || k === others[0] ? 'square' : 'one' }));
+    for (let i = 0; i < nHard; i++) {
+      hard.push({ kind: 'hard', shape: MW.choice(['one', 'one', 'one', 'square']) });
+      if (i > 0) plan.splice(plan.findIndex(q => q.kind === others[i] && q.shape === 'one'), 1);   // stay at ten
+    }
+    return p > 0 ? MW.shuffle(plan.concat(hard)) : MW.shuffle(plan).concat(hard);   // a new student gets the hard one last
   }
-  const makeQ = s => (s.kind === 'which' ? makeWhich(s.shape) : makeKind(s.kind, s.shape));
-  const reviewQ = () => makeQ({ kind: MW.choice(KINDS.concat('which')), shape: MW.choice(['one', 'one', 'one', 'square']) });
+  const makeQ = s => (s.kind === 'which' ? makeWhich(s.shape) : s.kind === 'hard' ? makeHard(s.shape) : makeKind(s.kind, s.shape));
+  const reviewQ = () => makeQ({ kind: Math.random() < pHard() ? 'hard' : MW.choice(KINDS.concat('which')), shape: MW.choice(['one', 'one', 'one', 'square']) });
 
   // Opens only after the lesson is completed without seeing an answer (FLAG).
   function practice(root, onExit) {
-    const plan = roundPlan();
+    const plan = roundPlan(), nHard = plan.filter(q => q.kind === 'hard').length;
     MW.ui.session(root, {
       title: 'Standard and factored form', count: plan.length,
       next: i => makeQ(plan[i]),
@@ -571,6 +657,7 @@
       onFinish(results) {
         const right = results.filter(r => r.ok).length;
         root.innerHTML = '<div class="card"><h2>Practice complete</h2><p><strong>' + right + ' of ' + results.length + '</strong> correct.</p>' +
+          '<p class="muted">' + nHard + ' of ' + results.length + (nHard === 1 ? ' questions was a "type it all in" question' : ' questions were "type it all in" questions') + '. You will see more of these as you improve.</p>' +
           MW.ui.breakdown(results) +
           '<div class="row"><button type="button" class="primary" id="again">Practice again</button>' +
           '<button type="button" id="replay">Review the lesson</button><button type="button" id="home">Home</button></div></div>';
@@ -597,6 +684,6 @@
     if (done) root.querySelector('#prac').addEventListener('click', () => practice(root, onExit));
   }
 
-  MW.quadForms = { POOLS, work, model, makeKind, makeWhich, roundPlan, reviewQ, grade, SKILL, explore, guided, practice };
+  MW.quadForms = { POOLS, work, model, makeKind, makeHard, readPoints, makeWhich, roundPlan, reviewQ, grade, SKILL, explore, guided, practice };
   MW.concepts.register(ID, { start, makeQuestion: reviewQ });
 })();

@@ -158,7 +158,7 @@
       const x = X(k.x), text = (tx, ty, an) => (k.label ? '<text class="hl" x="' + tx + '" y="' + ty + '" text-anchor="' + an + '">' + esc(k.label) + '</text>' : '');
       if (k.type === 'axis') {
         return '<g class="mk ' + k.cls + '"><line class="axisline" x1="' + x + '" y1="' + MT + '" x2="' + x + '" y2="' + bottom + '"/>' +
-          text(x + (k.x < 0 ? -8 : 8), m.a > 0 ? bottom - 8 : MT + 16, k.x < 0 ? 'end' : 'start')   // on the side away from the y-axis + '</g>';
+          text(x + (k.x < 0 ? -8 : 8), m.a > 0 ? bottom - 8 : MT + 16, k.x < 0 ? 'end' : 'start') + '</g>';   // label on the side away from the y-axis
       }
       const y = Y(k.y), side = k.x < 0 ? -1 : 1, at = { vertex: [x + 10 * side, y + (m.a > 0 ? 26 : -14), side < 0 ? 'end' : 'start'], below: [x, y + (m.a > 0 ? 28 : -16), 'middle'], rootL: [x - 8, y + (m.a > 0 ? 38 : -14), 'end'], rootR: [x + 8, y + (m.a > 0 ? 38 : -14), 'start'], left: [x - 40, y + 5, 'end'] }[k.place] || [x, y - 14, 'middle'];
       return '<g class="mk ' + k.cls + '"><circle class="dot" cx="' + x + '" cy="' + y + '" r="8"/>' + text(at[0], at[1], at[2]) + '</g>';

@@ -19,7 +19,7 @@
      A 'form' question supplies formHtml (inputs marked data-f="name", groups marked
      data-field="name") and grade(values) -> {error} | {pending} | {ok, marks:{name:bool}}. It may also
      supply onRender(root) (called once the form is on screen) and afterCheck(ok, result, root)
-     (called after each check). split: true puts the graph and the answers side by side. A sound plays on every check: soft chime if right, soft tone if not. */
+     (called after each check). showsWork: true means a miss shows a long worked solution. split: true puts the graph and the answers side by side. A sound plays on every check: soft chime if right, soft tone if not. */
   MW.ui.session = function (root, cfg) {
     const results = [];
     let misses = 0;            // wrong answers in a row, for lessons that offer a review (cfg.onReview)
@@ -132,6 +132,9 @@
       }
       if (q.afterCheck) q.afterCheck(ok, picked, root);         // e.g. redraw the graph with the answers marked
       const nb = root.querySelector('#nextq'); nb.hidden = false;
+      // A long worked solution: keep the student at the top of it instead of jumping down to the button.
+      const stay = !ok && !!q.showsWork;
+      if (stay && window.innerWidth < 720) fb.scrollIntoView({ block: 'start' });
       misses = ok ? 0 : misses + 1;
       if (cfg.onReview && misses >= 2) {
         misses = 0;
@@ -140,10 +143,10 @@
         nb.hidden = true;                                       // choose first; "Keep practicing" moves on
         root.querySelector('#rv-yes').addEventListener('click', cfg.onReview);
         root.querySelector('#rv-no').addEventListener('click', advance);
-        root.querySelector('#rv-no').focus();
+        root.querySelector('#rv-no').focus({ preventScroll: stay });
         return;
       }
-      nb.focus();
+      nb.focus({ preventScroll: stay });
       // Typed answers that are right move on by themselves; wrong ones wait so the
       // student can read the explanation. If the screen changed meanwhile, do nothing.
       if (ok && q.kind === 'input') {

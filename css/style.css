@@ -345,3 +345,6 @@ svg.qg .curve { transition: stroke-width .15s; }
 .work .wn { font-size: .88rem; line-height: 1.35; padding-left: 12px; border-left: 3px solid var(--accent); }
 .another-way { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 600; font-size: .95rem; }
 @media (max-width: 719px) { .hunt #step { scroll-margin-top: 112px; } .work { grid-template-columns: minmax(0, 1fr); gap: 2px; } .work .wn { margin-bottom: 10px; } }
+.workbox { margin-top: 8px; padding: 6px 14px 12px; background: var(--accent-soft); border-radius: 10px; }
+details.workbox:not([open]) { padding-bottom: 6px; }
+.workbox summary { cursor: pointer; font-weight: 600; }
