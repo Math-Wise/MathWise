@@ -3,7 +3,7 @@
 //           axis of symmetry, vertex) highlight the matching parts of the equations and the graph.
 //           It only shows where to look: no values and no worked steps, so students work those out
 //           themselves in Part 2. Explanations belong in the hints and the feedback there.
-//           "Next graph" gives a new quadratic at any time.
+//           "See another function" gives a new quadratic at any time.
 //   Part 2  Guided questions: one quadratic, no curve shown. The student finds the x-intercepts,
 //           the y-intercept, the axis of symmetry and the vertex in that order, with optional hints
 //           (each one confirmed first). After each answer they write how they found it, then pick
@@ -107,26 +107,29 @@
 
   /* ---------------- pop-ups: what each form is ---------------- */
   // They say what the form looks like, not what it tells you about the graph: students find that out themselves.
+  // Each one ends with a random example (a = 1, b and c not 0) that is never the quadratic on screen.
   const signedTex = n => (n < 0 ? '-' : '') + Math.abs(n);
   const ABOUT = {
-    std: m => ({
+    std: {
       title: 'Standard form', eq: 'y = ax^{2} + bx + c',
-      html: '<p>A quadratic is in <strong>standard form</strong> when it is written as a sum of terms, in this order: the ' + MW.tex('x^{2}') + ' term, the ' + MW.tex('x') + ' term, then the number by itself.</p>' +
-        '<p>The letters ' + MW.tex('a') + ', ' + MW.tex('b') + ' and ' + MW.tex('c') + ' stand for numbers.</p>',
-      own: MW.tex(stdTex(m)), note: '<span class="nb">' + MW.tex('a = ' + signedTex(m.a)) + ',</span> <span class="nb">' + MW.tex('b = ' + signedTex(m.b)) + '</span> and <span class="nb">' + MW.tex('c = ' + signedTex(m.c)) + '.</span> When there is no number in front of ' + MW.tex('x^{2}') + ', ' + MW.tex('a') + ' is 1.'
-    }),
-    fac: m => ({
-      title: 'Factored form', eq: 'y = (x + p)(x + q)',
-      html: '<p>A quadratic is in <strong>factored form</strong> when it is written as factors multiplied together. Each set of parentheses is one <strong>factor</strong>.</p>' +
-        '<p>The letters ' + MW.tex('p') + ' and ' + MW.tex('q') + ' stand for numbers. They can be negative, which is why you may see a minus sign.</p>',
-      own: MW.tex(facTex(m)), note: 'The factors are <span class="nb">' + MW.tex(factorTex(m.p, m.q)) + '</span> and <span class="nb">' + MW.tex(factorTex(m.r, m.s)) + '.</span> If you multiply them, you get the standard form.'
-    })
+      html: '<p>A quadratic is in <strong>standard form</strong> when it is written as <span class="nb">' + MW.tex('y = ax^{2} + bx + c') + ',</span> where ' + MW.tex('a') + ', ' + MW.tex('b') + ', and ' + MW.tex('c') +
+        ' are all real numbers and <span class="nb">' + MW.tex('a \\neq 0') + '.</span></p>',
+      example: stdTex, values: m => [['a', m.a], ['b', m.b], ['c', m.c]]
+    },
+    fac: {
+      title: 'Factored form', eq: 'y = a(x + p)(x + q)',
+      html: '<p>A quadratic is in <strong>factored form</strong> when it is written as factors multiplied together. The expression in each set of parentheses is one <strong>factor</strong>, where ' +
+        MW.tex('a') + ', ' + MW.tex('p') + ', and ' + MW.tex('q') + ' are real numbers and <span class="nb">' + MW.tex('a \\neq 0') + '.</span></p>',
+      example: facTex, values: m => [['a', m.a], ['p', m.q], ['q', m.s]]
+    }
   };
-  function aboutForm(name, m) {
-    const a = ABOUT[name](m), d = document.createElement('dialog');
+  function aboutForm(name, now) {
+    const a = ABOUT[name], d = document.createElement('dialog');
+    const m = MW.choice(POOLS.lesson.filter(x => x.b !== now.b || x.c !== now.c));
     d.className = 'popup'; d.setAttribute('aria-labelledby', 'popup-t');
-    d.innerHTML = '<div class="popup-in"><h3 id="popup-t">' + a.title + '</h3><div class="popup-eq">' + MW.tex(a.eq) + '</div>' + a.html +
-      '<div class="popup-own"><div class="small muted">In this quadratic</div><div class="popup-eq">' + a.own + '</div><p>' + a.note + '</p></div>' +
+    d.innerHTML = '<div class="popup-in"><h3 id="popup-t">' + a.title + '</h3><div class="popup-eq main">' + MW.tex(a.eq) + '</div>' + a.html +
+      '<div class="popup-ex"><h4>Example</h4><div class="popup-side"><div class="popup-eq">' + MW.tex(a.example(m)) + '</div>' +
+      '<ul>' + a.values(m).map(v => '<li>' + MW.tex(v[0] + ' = ' + signedTex(v[1])) + '</li>').join('') + '</ul></div></div>' +
       '<div class="row"><button type="button" class="primary" autofocus>Got it</button></div></div>';
     d.querySelector('button').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });   // a click outside the box
@@ -173,6 +176,41 @@
     return 'The axis of symmetry is ' + T('x = ' + tex(m.h), '.') + ' Putting that x-value into either form gives ' + T('y = ' + tex(m.k), ',') + ' so the vertex is ' + T(ptTex(m.h, m.k), '.');
   }
 
+  // The full work behind an answer, for "Show me the answer": each line of math with a note on what
+  // to do next or what it means. (Lesson quadratics only: a is 1 and there are two roots.)
+  function work(m, kind) {
+    const plain = (p, q) => factorTex(p, q).slice(1, -1), inp = n => signedTex(n);
+    const plug = (n, x) => inp(x) + (n < 0 ? ' - ' : ' + ') + Math.abs(n);
+    const or = (l, r) => l + ' \\;\\text{ or }\\; ' + r, and = (l, r) => l + ' \\;\\text{ and }\\; ' + r;
+    const table = rows => '<div class="work">' + rows.map(r => '<div class="wm">' + MW.tex(r[0]) + '</div><div class="wn">' + r[1].replace(/([xy])-(?=[a-z])/g, '$1\u2011') + '</div>').join('') + '</div>';
+    if (kind === 'xint') return table([
+      [facTex(m), 'Set each factor equal to 0'],
+      [or(plain(m.p, m.q) + ' = 0', plain(m.r, m.s) + ' = 0'), 'Solve for each x-value'],
+      [or('x = ' + tex(m.r1), 'x = ' + tex(m.r2)), 'These are the x-values that create an output of 0'],
+      [and(ptTex(m.r1, 0), ptTex(m.r2, 0)), 'These are the x-intercepts']]);
+    if (kind === 'yint') return table([
+      [stdTex(m), 'Input 0 for each x'],
+      ['y = (0)^{2}' + (m.b < 0 ? ' - ' : ' + ') + coef(m.b) + '(0)' + (m.c < 0 ? ' - ' : ' + ') + Math.abs(m.c), 'Simplify'],
+      ['y = ' + tex(m.c), 'This is the output when x is 0. It is also the c value'],
+      [ptTex(0, m.c), 'This is the y-intercept']]);
+    if (kind === 'axis') return table([
+      [and('x = ' + tex(m.r1), 'x = ' + tex(m.r2)), 'These are the roots. Add them together and divide by 2'],
+      ['x = \\dfrac{' + tex(m.r1) + ' + ' + paren(m.r2) + '}{2}', 'Simplify'],
+      ['x = \\dfrac{' + tex(m.r1 + m.r2) + '}{2}', 'Divide'],
+      ['x = ' + tex(m.h), 'This is the axis of symmetry, halfway between the roots']]) +
+      '<div class="another-way">Another way, using standard form</div>' + table([
+      ['x = \\dfrac{-b}{2a}', 'Input a = ' + txt(m.a) + ' and b = ' + txt(m.b)],
+      ['x = \\dfrac{-(' + inp(m.b) + ')}{2(' + inp(m.a) + ')}', 'Simplify'],
+      ['x = ' + tex(m.h), 'This is the same axis of symmetry']]);
+    return table([
+      ['x = ' + tex(m.h), 'The axis of symmetry goes through the vertex, so this is its x-value'],
+      [facTex(m), 'Input ' + txt(m.h) + ' for each x. Either form works'],
+      ['y = (' + plug(m.q, m.h) + ')(' + plug(m.s, m.h) + ')', 'Simplify each factor'],
+      ['y = (' + inp(m.h + m.q) + ')(' + inp(m.h + m.s) + ')', 'Multiply'],
+      ['y = ' + tex(m.k), 'This is the y-value of the vertex'],
+      [ptTex(m.h, m.k), 'This is the vertex']]);
+  }
+
   /* ---------------- answer boxes and grading, shared by Parts 2 and 3 ---------------- */
   const box = (name, label) => '<input type="text" data-f="' + name + '" aria-label="' + label + '" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false">';
   const fs = t => '<span class="fs">' + t + '</span>';
@@ -212,7 +250,7 @@
 
   /* ---------------- shared page pieces ---------------- */
   const graph = (m, o) => MW.quad.graphSVG(m, o);
-  const graphArea = inner => '<div class="qgraph"><div class="eqrow"><div class="eq graphname">Graph</div><button type="button" class="zoomreset" id="zoomreset" hidden>Reset graph</button></div><div id="gwrap">' + inner + '</div></div>';
+  const graphArea = inner => '<div class="qgraph"><div id="forms"></div><div class="eqrow"><div class="eq graphname">Graph</div><button type="button" class="zoomreset" id="zoomreset" hidden>Reset graph</button></div><div id="gwrap">' + inner + '</div></div>';
   const header = part => '<div class="row"><h2 style="margin:0">' + esc(TITLE) + '</h2><span style="flex:1"></span><button type="button" id="back">\u2190 Home</button></div>' +
     '<p class="muted partline">' + part + '</p>';
 
@@ -230,13 +268,13 @@
       vertex: 'The vertex can be found using the axis of symmetry and either form.'
     };
     root.innerHTML = '<div class="card">' + header('Part 1 of 3 \u00b7 Explore') +
-      '<p class="qtext">This is one quadratic written two ways. Click a characteristic to see where it comes from, or click an equation to learn about that form.</p>' +
+      '<p class="qtext">Consider the quadratic function graphed below. The equation has been provided in both standard and factored form. Use the buttons <span class="wide-only">on the right</span><span class="narrow-only">below the graph</span> to explore the characteristics.</p>' +
       '<div class="qbody split hunt">' + graphArea('') +
-      '<div class="qside"><div id="forms"></div>' +
+      '<div class="qside">' +
       '<div class="kinds" role="group" aria-label="Characteristics">' + KINDS.map(k =>
         '<button type="button" data-kind="' + k + '" aria-pressed="false">' + (k === 'axis' ? 'Axis of symmetry' : k === 'vertex' ? 'Vertex' : NAME[k]) + '</button>').join('') + '</div>' +
       '<div class="hs-info" id="note" role="status" aria-live="polite">Click one of the four buttons to begin.</div>' +
-      '<div class="row"><button type="button" id="newgraph">Next graph</button><button type="button" class="primary" id="go" disabled>Continue to questions</button></div>' +
+      '<div class="row"><button type="button" id="newgraph" class="another">See another function</button><button type="button" class="primary" id="go" disabled>Continue to questions</button></div>' +
       '<p class="muted small" id="lockmsg">Try all four buttons to continue.</p></div></div></div>';
     const $ = s => root.querySelector(s), wrap = $('#gwrap');
     function paint() {
@@ -250,7 +288,7 @@
       if (kind) $('#note').innerHTML = '<strong>' + NOTE[kind] + '</strong>';
       if (tried.size === KINDS.length) {
         $('#go').disabled = false;
-        $('#lockmsg').textContent = 'Look at as many graphs as you like, then continue when you are ready.';
+        $('#lockmsg').textContent = 'Look at as many functions as you like, then continue when you are ready.';
       }
     }
     paint(); MW.quad.wireZoom(root, m); wireForms($('#forms'), () => m);
@@ -312,10 +350,11 @@
 
   function guided(root, onExit) {
     const m = lessonPick();
-    let at = 0;
+    let at = 0, peeked = false;                                       // peeked: saw an answer, so this run-through is not saved
     root.innerHTML = '<div class="card">' + header('Part 2 of 3 \u00b7 Guided questions') +
       '<p class="qtext" id="intro">Use the two forms to find each characteristic. The parabola appears once you have all four.</p>' +
-      '<div class="qbody split hunt">' + graphArea('') + '<div class="qside"><div id="forms"></div><div id="step"></div></div></div></div>';
+      '<p class="unsaved small" id="unsaved" hidden>You saw an answer, so your progress is not being saved this time.</p>' +
+      '<div class="qbody split hunt">' + graphArea('') + '<div class="qside"><div id="step"></div></div></div></div>';
     const $ = s => root.querySelector(s);
     $('#back').addEventListener('click', onExit);
     wireForms($('#forms'), () => m);
@@ -338,15 +377,17 @@
       draw(false);
       $('#step').innerHTML = '<div class="pstep"><div class="small muted">Question ' + (at + 1) + ' of 4</div><div class="ask">' + ASK[kind] + '</div></div>' +
         '<form id="f" class="qform" autocomplete="off">' + fields(kind, false) +
-        '<div class="row"><button type="submit" class="primary">Check</button><button type="button" id="hint" class="hintbtn">I need a hint</button></div></form>' +
+        '<div class="row"><button type="submit" class="primary">Check</button><button type="button" id="hint" class="hintbtn">I need a hint</button><button type="button" id="reveal" class="revealbtn" hidden>Show me the answer</button></div></form>' +
         '<div class="feedback" id="fb" role="status" aria-live="polite"></div>' +
         '<div id="confirm" class="confirm" hidden><p>Are you sure you want a hint?</p><div class="row"><button type="button" id="yes" class="primary">Yes, show a hint</button><button type="button" id="no">Not yet</button></div></div>' +
+        '<div id="warn" class="confirm warn" role="alertdialog" aria-labelledby="warn-t" hidden><p id="warn-t">' + (peeked ? 'Your progress is already not being saved this time. Do you still want to see the answer?'
+          : '<strong>If you see the answer, your progress in this lesson will not be saved.</strong> You can still finish these questions, but ' + (MW.store.flag(FLAG) ? 'this run-through will not count.' : 'you will need to restart the lesson and complete it on your own before you can practice.')) +
+        '</p><div class="row"><button type="button" id="keep" class="primary">Keep trying</button><button type="button" id="show" class="revealbtn">Show me the answer</button></div></div>' +
         '<ol class="hints" id="hints" aria-live="polite"></ol>';
       const fb = $('#fb'), hintBtn = $('#hint');
       $('[data-f]').focus({ preventScroll: true });
 
       hintBtn.addEventListener('click', () => {
-        if (open >= hints.length) { solved(kind, true); return; }     // every hint used and still stuck
         $('#confirm').hidden = false; $('#yes').focus();
       });
       $('#no').addEventListener('click', () => { $('#confirm').hidden = true; hintBtn.focus(); });
@@ -358,12 +399,13 @@
         if (h.hl) { hl = h.hl; $('#forms').innerHTML = forms(m, hl, true); }
         $('#hints').insertAdjacentHTML('beforeend', '<li>' + h.t + '</li>');
         if (open < hints.length) hintBtn.textContent = 'I need another hint';
-        else { hintBtn.hidden = true; stuck(); }
+        else { hintBtn.hidden = true; $('#reveal').hidden = false; }   // out of hints
         $('[data-f]').focus({ preventScroll: true });
       });
-      // After the last hint, one more miss brings up a way to see the answer, so nobody is stranded.
-      let missesAfterHints = 0;
-      function stuck() { if (open >= hints.length && missesAfterHints > 0) { hintBtn.hidden = false; hintBtn.textContent = 'Show me the answer'; } }
+      // Seeing the answer means this run-through is not saved, so warn first.
+      $('#reveal').addEventListener('click', () => { $('#warn').hidden = false; $('#keep').focus(); });
+      $('#keep').addEventListener('click', () => { $('#warn').hidden = true; $('[data-f]').focus({ preventScroll: true }); });
+      $('#show').addEventListener('click', () => { peeked = true; $('#unsaved').hidden = false; solved(kind, true); });
 
       $('#f').addEventListener('submit', e => {
         e.preventDefault();
@@ -374,14 +416,12 @@
         if (MW.sound) MW.sound.play(res.ok);
         if (res.ok) { solved(kind, false); return; }
         tries += 1;
-        if (open >= hints.length) missesAfterHints += 1;
         const blank = kind === 'xint' && (!vals.r1.trim() || !vals.r2.trim());
         fb.innerHTML = '<strong>Not quite.</strong> ' + (res.some && kind === 'xint' ? (blank ? 'That one is right, but there is another x-intercept.' : 'One of these is right.')
           : res.some ? (same(read(vals.x), m.h) ? 'The x-value is right.' : 'The y-value is right.') : '') +
           (open < hints.length ? (tries > 1 ? ' <strong>A hint can help you here.</strong> Click the yellow button to see ' + (open ? 'the next one.' : 'one.') : ' Try again, or ask for a hint.') : ' Look back at the hints and try again.');
         // More than one miss: make the hint button stand out until they open a hint.
         hintBtn.classList.toggle('nudge', tries > 1 && open < hints.length);
-        stuck();
       });
     }
 
@@ -390,10 +430,11 @@
       draw(true);
       $('#forms').innerHTML = forms(m, HL[kind], true);
       const top = '<div class="pstep"><div class="small muted">Question ' + (at + 1) + ' of 4</div><div class="ask">' +
-        (shown ? 'Here is how to find the ' + NAME[kind] + '.' : 'Correct! You found the ' + NAME[kind] + '.') + '</div>' + (shown ? '<div class="why">' + why(m, kind) + '</div>' : '') + '</div>';
+        (shown ? 'Here is how to find the ' + NAME[kind] + '.' : 'Correct! You found the ' + NAME[kind] + '.') + '</div>' + (shown ? work(m, kind) : '') + '</div>';
       if (shown) {
         $('#step').innerHTML = top + '<div class="row"><button type="button" class="primary" id="on">Continue</button></div>';
-        $('#on').addEventListener('click', forward); $('#on').focus();
+        $('#on').addEventListener('click', forward); $('#on').focus({ preventScroll: true });
+        if (window.innerWidth < 720) $('#step').scrollIntoView({ block: 'start' });   // start reading at the top of the work
         return;
       }
       $('#step').innerHTML = top + '<form id="ex"><label for="mine"><strong>How did you find ' + (kind === 'xint' ? 'them' : 'it') + '?</strong> Explain in your own words.</label>' +
@@ -433,8 +474,9 @@
     function forward() {
       at += 1;
       if (at < KINDS.length) { ask(); return; }
-      MW.store.setFlag(FLAG, true);
-      $('#intro').textContent = 'You found all four characteristics. Here is the parabola they belong to.';
+      if (!peeked) MW.store.setFlag(FLAG, true);
+      $('#intro').textContent = peeked ? 'Here are all four characteristics and the parabola they belong to.'
+        : 'You found all four characteristics. Here is the parabola they belong to.';
       $('#forms').innerHTML = forms(m, {}, true);
       let list = marks(m, 'xint', false).concat(marks(m, 'yint', false), marks(m, 'vertex', false));
       $('#gwrap').innerHTML = graph(m, { marks: list });
@@ -442,7 +484,15 @@
       $('#step').innerHTML = '<ul class="recap"><li><strong>x-intercepts:</strong> ' + m.roots.map(x => MW.tex(ptTex(x, 0))).join(' and ') + '</li>' +
         '<li><strong>y-intercept:</strong> ' + MW.tex(ptTex(0, m.c)) + '</li><li><strong>Axis of symmetry:</strong> ' + MW.tex('x = ' + tex(m.h)) + '</li>' +
         '<li><strong>Vertex:</strong> ' + MW.tex(ptTex(m.h, m.k)) + '</li></ul>' +
-        '<div class="row"><button type="button" class="primary" id="prac">Continue to practice</button><button type="button" id="more">Try these questions with a new quadratic</button></div>';
+        (peeked ? '<div class="confirm warn"><p><strong>This run-through was not saved because you saw an answer.</strong> Restart the lesson and try it again on your own with a new quadratic.' +
+          (MW.store.flag(FLAG) ? '' : ' Practice opens once you complete the lesson without seeing an answer.') + '</p></div><div class="row"><button type="button" class="primary" id="redo">Restart the lesson</button></div>'
+          : '<div class="row"><button type="button" class="primary" id="prac">Continue to practice</button><button type="button" id="more">Try these questions with a new quadratic</button></div>');
+      if (peeked) {
+        $('#unsaved').hidden = true;                                  // the message above the buttons says it now
+        $('#redo').addEventListener('click', () => explore(root, onExit));
+        $('#redo').focus({ preventScroll: true });
+        return;
+      }
       $('#prac').addEventListener('click', () => practice(root, onExit));
       $('#more').addEventListener('click', () => guided(root, onExit));
       $('#prac').focus({ preventScroll: true });
@@ -511,6 +561,7 @@
   const makeQ = s => (s.kind === 'which' ? makeWhich(s.shape) : makeKind(s.kind, s.shape));
   const reviewQ = () => makeQ({ kind: MW.choice(KINDS.concat('which')), shape: MW.choice(['one', 'one', 'one', 'square']) });
 
+  // Opens only after the lesson is completed without seeing an answer (FLAG).
   function practice(root, onExit) {
     const plan = roundPlan();
     MW.ui.session(root, {
@@ -546,6 +597,6 @@
     if (done) root.querySelector('#prac').addEventListener('click', () => practice(root, onExit));
   }
 
-  MW.quadForms = { POOLS, model, makeKind, makeWhich, roundPlan, reviewQ, grade, SKILL, explore, guided, practice };
+  MW.quadForms = { POOLS, work, model, makeKind, makeWhich, roundPlan, reviewQ, grade, SKILL, explore, guided, practice };
   MW.concepts.register(ID, { start, makeQuestion: reviewQ });
 })();
