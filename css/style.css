@@ -105,6 +105,15 @@ a { color: var(--accent); }
 .concepts { list-style: none; margin: 0; padding: 0 8px 8px; }
 .concept-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 10px 10px; }
 .concept-link:hover { background: var(--accent-soft); }
+/* bonus lessons: purple, because not every student needs them */
+:root { --bonus: #6b2fb3; --bonus-soft: #f2eafb; }
+@media (prefers-color-scheme: dark) { :root { --bonus: #cba6ff; --bonus-soft: #2b2140; } }
+.concept-link.bonus { background: var(--bonus-soft); color: var(--bonus); }
+.concept-link.bonus .c-title { font-weight: 600; }
+.concept-link.bonus .c-status { color: var(--bonus); }
+.concept-link.bonus:hover { box-shadow: inset 4px 0 0 var(--bonus); }
+.bonus-chip { padding: 1px 9px; border-radius: 999px; background: var(--bonus); color: var(--card); font-size: .75rem; font-weight: 600; }
+.bonus-note { padding: 8px 14px; border-left: 4px solid var(--bonus); background: var(--bonus-soft); color: var(--bonus); border-radius: 0 8px 8px 0; }
 .c-title { flex: 1 1 auto; }
 .tag-chip { font-size: .75rem; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 999px; }
 .objective { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 16px; margin: 14px 0; }
@@ -348,3 +357,4 @@ svg.qg .curve { transition: stroke-width .15s; }
 .workbox { margin-top: 8px; padding: 6px 14px 12px; background: var(--accent-soft); border-radius: 10px; }
 details.workbox:not([open]) { padding-bottom: 6px; }
 .workbox summary { cursor: pointer; font-weight: 600; }
+.counts { margin-top: 8px; }

@@ -20,8 +20,14 @@
      data-field="name") and grade(values) -> {error} | {pending} | {ok, marks:{name:bool}}. It may also
      supply onRender(root) (called once the form is on screen) and afterCheck(ok, result, root)
      (called after each check). showsWork: true means a miss shows a long worked solution. split: true puts the graph and the answers side by side. A sound plays on every check: soft chime if right, soft tone if not. */
+  // cfg.weights (optional): how many questions each one counts as, such as [1, 1, 3]. The count, the
+  // progress bar and the results all use it. A form question that counts as more than one can give part
+  // of the credit by returning `missed` (how many parts were wrong) from grade: each one costs 1.
   MW.ui.session = function (root, cfg) {
     const results = [];
+    const weight = i => (cfg.weights ? cfg.weights[i] : 1);
+    const before = i => { let t = 0; for (let k = 0; k < i; k++) t += weight(k); return t; };
+    const total = before(cfg.count);
     let misses = 0;            // wrong answers in a row, for lessons that offer a review (cfg.onReview)
     let n = 0, q = null, answered = false, timer = null;
     const AUTO_MS = 1200;      // pause before moving on after a correct typed answer
@@ -49,9 +55,9 @@
       }
       root.innerHTML =
         '<div class="card">' +
-        '<div class="row"><strong>' + esc(cfg.title) + '</strong><span class="muted">Question ' + (n + 1) + ' of ' + cfg.count + '</span>' +
+        '<div class="row"><strong>' + esc(cfg.title) + '</strong><span class="muted">' + (weight(n) > 1 ? 'Questions ' + (before(n) + 1) + '\u2013' + before(n + 1) : 'Question ' + (before(n) + 1)) + ' of ' + total + '</span>' +
         '<span style="flex:1"></span><button type="button" id="quit">Quit</button></div>' +
-        '<div class="progress"><span style="width:' + (n / cfg.count * 100) + '%"></span></div>' +
+        '<div class="progress"><span style="width:' + (before(n) / total * 100) + '%"></span></div>' +
         '<div class="qlabel muted small">' + esc(q.label) + '</div>' +
         '<div class="qbody' + (q.split ? ' split' : '') + '"><div class="qprompt">' + q.html + '</div><div class="qside">' + ans +
         '<div class="feedback" id="fb" role="status" aria-live="polite"></div>' +
@@ -102,11 +108,13 @@
       if (answered) return;
       answered = true;
       if (cfg.record !== false) MW.store.record(q.key, q.d, ok ? 1 : 0);   // a test-in saves its own results
-      results.push({ key: q.key, d: q.d, ok });
+      const w = weight(n), earned = ok ? w : w > 1 && picked && picked.missed ? Math.max(0, w - picked.missed) : 0;
+      results.push({ key: q.key, d: q.d, ok, points: w, earned });
       if (MW.sound) MW.sound.play(ok);                          // quiet chime or soft low tone
       const fb = root.querySelector('#fb');
       fb.className = 'feedback ' + (ok ? 'good' : 'bad') + (q.fullFeedback ? ' full' : '');
-      fb.innerHTML = '<strong>' + (ok ? 'Correct!' : 'Not quite.') + '</strong> ' + q.explain(ok, picked);
+      fb.innerHTML = '<strong>' + (ok ? 'Correct!' : 'Not quite.') + '</strong> ' + q.explain(ok, picked) +
+        (w > 1 ? '<div class="counts small">This counts as ' + w + ' questions. You got <strong>' + earned + ' of ' + w + '</strong>.</div>' : '');
       if (q.kind === 'choice') {
         root.querySelectorAll('.choice').forEach(b => {
           b.disabled = true;
@@ -160,7 +168,7 @@
   // Per-type breakdown of one round.
   MW.ui.breakdown = results => {
     const by = {};
-    results.forEach(r => { (by[r.key] = by[r.key] || { n: 0, ok: 0 }); by[r.key].n += 1; if (r.ok) by[r.key].ok += 1; });
+    results.forEach(r => { (by[r.key] = by[r.key] || { n: 0, ok: 0 }); by[r.key].n += r.points || 1; by[r.key].ok += r.earned == null ? (r.ok ? 1 : 0) : r.earned; });
     let h = '<table class="table"><thead><tr><th scope="col">Type</th><th scope="col">This round</th><th scope="col">Level</th></tr></thead><tbody>';
     Object.keys(by).forEach(k => {
       const meta = MW.registry.get(k), it = MW.store.get(k);

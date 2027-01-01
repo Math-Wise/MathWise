@@ -1,6 +1,6 @@
 // Concept catalog. Each concept belongs to a topic and has an easy and a hard tier.
 // A concept that comes back at a deeper level is listed again with a `variant` label and an
-// extendsId pointing at the earlier version. The start of each id (a1-, g-, bc-...) is left over
+// extendsId pointing at the earlier version. The a1- at the start of two ids is left over
 // from when lessons were grouped by course. Do not rename ids: saved progress uses them.
 // Entries without a lesson file show a "coming soon" page; to
 // build a real lesson, call MW.concepts.register(id, {...}) from its own file (see the
@@ -25,82 +25,24 @@
     { id: 'sequences', name: 'Sequences and Series' }
   ];
 
-  // [id, topic, title, variant?, extendsId?]
+  // [id, topic, title, variant?, extendsId?, tiers?]  Lessons show on the home page in this order.
+  // A topic shows there once it has at least one lesson in this list.
   const RAW = [
-    ['a1-functions', 'functions', 'Function notation and evaluating functions'],
-    ['p-transformations', 'functions', 'Function transformations'],
-    ['p-inverse', 'functions', 'Inverse functions'],
-
-    ['a1-linear-eq', 'linear', 'Solving linear equations'],
-    ['a1-slope-intercept', 'linear', 'Graphing lines in slope-intercept form'],
-    ['a1-inequalities', 'linear', 'Solving and graphing linear inequalities'],
-    ['a1-systems', 'linear', 'Solving systems of equations'],
-
     ['a1-quad-characteristics', 'quadratic', 'Introducing the Characteristics of Quadratics', '', '', ['skill']],   // one adaptive skill
     ['a1-quad-forms', 'quadratic', 'Introducing Standard Form and Factored Form', '', '', ['skill']],
-    ['a1-factoring', 'quadratic', 'Factoring trinomials', 'Leading coefficient 1'],
-    ['a2-factoring', 'quadratic', 'Factoring trinomials', 'Leading coefficient not 1, and grouping', 'a1-factoring'],
-    ['a1-complete-square', 'quadratic', 'Completing the square', 'Leading coefficient 1'],
-    ['a2-complete-square', 'quadratic', 'Completing the square', 'Leading coefficient not 1, and vertex form', 'a1-complete-square'],
-    ['a1-quadratic-formula', 'quadratic', 'The quadratic formula', 'Introduction'],
-    ['a2-quadratic-formula', 'quadratic', 'The quadratic formula', 'Discriminant and complex solutions', 'a1-quadratic-formula'],
-
-    ['a2-complex', 'complex', 'Complex numbers'],
-
-    ['a2-polynomials', 'poly', 'Polynomial division and the remainder theorem'],
-
-    ['a2-rational-eq', 'rational', 'Rational equations'],
-
-    ['a2-radical-eq', 'radical', 'Radical equations'],
-
-    ['a1-exponent-rules', 'explog', 'Exponent rules and scientific notation'],
-    ['a2-exponential', 'explog', 'Exponential growth and decay'],
-    ['a2-logs', 'explog', 'Logarithms and their properties'],
-    ['p-log-eq', 'explog', 'Logarithm and exponential equations', 'Solving equations', 'a2-logs'],
-
-    ['a2-sequences', 'sequences', 'Arithmetic and geometric sequences'],
-    ['bc-series-tests', 'sequences', 'Series convergence tests'],
-    ['bc-taylor', 'sequences', 'Taylor and Maclaurin series'],
-
-    ['g-angles', 'geometry', 'Angle relationships'],
-    ['g-pythagorean', 'geometry', 'The Pythagorean theorem'],
-    ['g-coordinate', 'geometry', 'Distance and midpoint in the plane'],
-    ['g-congruence', 'geometry', 'Triangle congruence'],
-    ['g-similarity', 'geometry', 'Similar triangles and scale factor'],
-    ['g-area-volume', 'geometry', 'Area, surface area and volume'],
-    ['g-circles', 'geometry', 'Circles: arcs, sectors and chords'],
-    ['p-conics', 'geometry', 'Conic sections'],
-
-    ['g-right-trig', 'trig', 'Right-triangle trigonometry', 'Sine, cosine and tangent ratios'],
-    ['p-unit-circle', 'trig', 'The unit circle'],
-    ['p-right-trig-any', 'trig', 'Trig functions of any angle', 'Extends right-triangle trig', 'g-right-trig'],
-    ['p-trig-graphs', 'trig', 'Graphs of trigonometric functions'],
-    ['p-trig-identities', 'trig', 'Trig identities and equations'],
-    ['p-polar', 'trig', 'Polar coordinates'],
-
-    ['ab-limits', 'calculus', 'Limits'],
-    ['bc-limits', 'calculus', 'Limits', "L'Hôpital's rule and indeterminate forms", 'ab-limits'],
-    ['ab-continuity', 'calculus', 'Continuity'],
-    ['ab-derivative-def', 'calculus', 'The definition of the derivative'],
-    ['ab-power-rule', 'calculus', 'The power rule and basic derivatives'],
-    ['ab-product-quotient', 'calculus', 'Product and quotient rules'],
-    ['ab-chain', 'calculus', 'The chain rule'],
-    ['ab-implicit', 'calculus', 'Implicit differentiation'],
-    ['ab-related-rates', 'calculus', 'Related rates'],
-    ['ab-optimization', 'calculus', 'Optimization'],
-    ['bc-parametric', 'calculus', 'Parametric and polar derivatives'],
-    ['ab-riemann', 'calculus', 'Riemann sums and the definite integral'],
-    ['ab-ftc', 'calculus', 'The Fundamental Theorem of Calculus'],
-    ['ab-u-sub', 'calculus', 'u-substitution'],
-    ['ab-area-volume', 'calculus', 'Area and volume with integrals'],
-    ['bc-by-parts', 'calculus', 'Integration by parts'],
-    ['bc-partial-fractions', 'calculus', 'Partial fractions'],
-    ['bc-improper', 'calculus', 'Improper integrals'],
-    ['bc-arc-length', 'calculus', 'Arc length and area in polar coordinates'],
-    ['bc-euler', 'calculus', "Euler's method and slope fields"],
-
-    ['p-vectors', 'linalg', 'Vectors']
+    ['q-factored-to-standard', 'quadratic', 'Factored Form to Standard Form'],
+    ['q-special-factored', 'quadratic', 'Special Factored Quadratics'],
+    ['q-standard-to-factored', 'quadratic', 'Standard Form to Factored Form'],
+    ['q-vertex-form', 'quadratic', 'Introducing Vertex Form'],
+    ['q-standard-to-vertex', 'quadratic', 'Standard Form to Vertex Form'],
+    ['q-applications', 'quadratic', 'Practice Applications'],
+    ['q-squares-sum', 'quadratic', 'Squares as a Sum'],
+    ['q-focus-directrix', 'quadratic', 'The Focus and the Directrix'],
+    ['q-conics', 'quadratic', 'Quadratics as Conic Sections']
   ];
+
+  // Bonus lessons, which not every student needs. They are purple on the home page.
+  const BONUS = ['q-squares-sum', 'q-focus-directrix', 'q-conics'];
 
   // What the student should be able to do after the lesson, shown before it starts.
   // Add one here for each lesson as it is built.
@@ -109,7 +51,7 @@
     'a1-quad-forms': 'You will be able to recognize quadratics in standard or factored form and identify some of the characteristics.'
   };
 
-  const LIST = RAW.map(r => ({ id: r[0], topic: r[1], title: r[2], variant: r[3] || '', extendsId: r[4] || '', tiers: r[5] || ['easy', 'hard'], objective: OBJECTIVES[r[0]] || '' }));
+  const LIST = RAW.map(r => ({ id: r[0], topic: r[1], title: r[2], variant: r[3] || '', extendsId: r[4] || '', tiers: r[5] || ['easy', 'hard'], objective: OBJECTIVES[r[0]] || '', bonus: BONUS.indexOf(r[0]) >= 0 }));
   const BY_ID = {};
   LIST.forEach(c => { BY_ID[c.id] = c; });
   const modules = {};
@@ -138,6 +80,7 @@
       '<div class="card"><div class="row"><h2 style="margin:0">' + esc(c.title) + '</h2><span style="flex:1"></span>' +
       '<button type="button" id="back">← Home</button></div>' +
       '<p class="muted">' + esc(topicName(c)) + (c.variant ? ' · ' + esc(c.variant) : '') + '</p>' +
+      (c.bonus ? '<p class="bonus-note"><strong>Bonus lesson.</strong> This one is extra. You do not need it to finish the topic.</p>' : '') +
       objectiveHTML(c.id) +
       '<p class="note"><strong>This lesson is coming soon.</strong> It will follow four steps:</p>' +
       '<ol class="steps"><li><strong>Objective:</strong> what you should be able to do by the end.</li>' +

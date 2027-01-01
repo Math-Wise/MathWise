@@ -9,8 +9,8 @@
 //           (each one confirmed first). After each answer they write how they found it, then pick
 //           the explanation closest to theirs. Written explanations are never saved or sent.
 //   Part 3  Practice: rounds of 10, tracked as ONE skill. Short questions on each characteristic, one
-//           on naming the form, and one to three hard questions that ask for all four characteristics
-//           with nothing filled in. Two wrong in a row offers a review of the lesson.
+//           on naming the form, and one or two hard questions that ask for all four characteristics
+//           with nothing filled in. A hard question counts as three of the ten. Two wrong in a row offers a review of the lesson.
 // a is always 1, so every quadratic is y = (x + q)(x + s). Practice also has perfect squares, written
 // as a repeated factor such as (x + 3)(x + 3). Every answer is a whole number (see buildPools).
 // In Parts 1 and 2 the two equations are buttons: each opens a pop-up that says what that form is.
@@ -556,7 +556,7 @@
      plain boxes. Nothing shows how to write the answers, so students have to know that an intercept is a
      point and an axis is an equation. Writing one the wrong way is a reminder, not a wrong answer; the
      reminder adds an example after two of them, so nobody gets stuck on notation. */
-  const D_HARD = 1100;
+  const D_HARD = 1100, HARD_COUNTS = 3;                               // a hard question counts as three
   const ASK_HARD = { xint: 'List every x-intercept.', yint: 'What is the y-intercept?', axis: 'What is the axis of symmetry?', vertex: 'What is the vertex?' };
   // '(1, 0) and (3, 0)' -> [{x, y}, ...], or null if anything in it is not a point
   function readPoints(str) {
@@ -571,6 +571,15 @@
   }
   function readAxis(str) { return /^\s*x\s*=/i.test(str) ? read(str) : null; }
 
+  // Keeps a shuffled order, except that the axis of symmetry always comes before the vertex, because
+  // students need the axis to find it.
+  function axisFirst(list, kindOf) {
+    const spots = list.map((x, i) => i).filter(i => kindOf(list[i]) === 'axis' || kindOf(list[i]) === 'vertex');
+    const inOrder = spots.map(i => list[i]).sort((a, b) => (kindOf(a) === 'axis' ? 0 : 1) - (kindOf(b) === 'axis' ? 0 : 1));
+    spots.forEach((i, j) => { list[i] = inOrder[j]; });
+    return list;
+  }
+
   function makeHard(shape) {
     const m = pick(shape);
     let slips = 0;                                                    // answers written the wrong way so far
@@ -581,7 +590,7 @@
       html: '<p class="qtext">Find all four characteristics of this quadratic. Type each answer in full.</p><div class="qgraph"><div id="forms">' + forms(m, {}) + '</div>' +
         '<div class="eqrow"><button type="button" class="zoomreset" id="zoomreset" hidden>Reset graph</button></div><div id="gwrap" hidden></div>' +
         '<div class="legend small" id="legend" hidden></div><div class="offnote small" id="offnote" hidden></div></div>',
-      formHtml: '<div class="qfields">' + MW.shuffle(KINDS).map(row).join('') + '</div>',
+      formHtml: '<div class="qfields">' + axisFirst(MW.shuffle(KINDS), k => k).map(row).join('') + '</div>',
       grade(v) {
         if (KINDS.some(k => !String(v[k] == null ? '' : v[k]).trim())) return { error: 'Answer all four before you check.' };
         const got = { xint: readPoints(v.xint), yint: readPoints(v.yint), axis: readAxis(v.axis), vertex: readPoints(v.vertex) };
@@ -598,7 +607,7 @@
           xint: m.roots.every(r => got.xint.some(p => is(p, r, 0))) && got.xint.every(p => m.roots.some(r => is(p, r, 0))),
           yint: is(y, 0, m.c), axis: near(got.axis.v, m.h), vertex: is(ver, m.h, m.k)
         };
-        return { ok: KINDS.every(k => marks[k]), marks, typed: { vertex: ver, axis: got.axis.v, yint: y, roots: got.xint } };
+        return { ok: KINDS.every(k => marks[k]), missed: KINDS.filter(k => !marks[k]).length, marks, typed: { vertex: ver, axis: got.axis.v, yint: y, roots: got.xint } };
       },
       explain: (ok, res) => (ok ? 'You found all four characteristics on your own.'
         : 'Here is the work for what you missed.' + KINDS.filter(k => !res.marks[k]).map((k, i) =>   // one at a time, so it is not a wall of math
@@ -630,19 +639,18 @@
       _m: m, _kind: 'which', _shape: shape
     };
   }
-  // Ten questions. One to three are hard: always one, and up to two more as the student improves. The
-  // rest ask for one characteristic or name the form. Every round has exactly one x-intercept question
-  // with a single root (a perfect square), plus one other short question on a perfect square.
+  // A round counts as ten questions. A hard question counts as three. Every round has one, and a second
+  // becomes more likely as the student improves, so there are seven or four short questions. They always
+  // include exactly one x-intercept question with a single root (a perfect square), one on each other
+  // characteristic, and one more perfect square. Short questions on the axis come before ones on the vertex.
   function roundPlan() {
-    const p = pHard(), nHard = 1 + (Math.random() < p ? 1 : 0) + (Math.random() < p ? 1 : 0);
-    const others = MW.shuffle(['yint', 'axis', 'vertex']);            // others[0] gets the second perfect square
-    const plan = [{ kind: 'which', shape: MW.choice(['one', 'one', 'square']) }], hard = [];
-    KINDS.forEach(k => plan.push({ kind: k, shape: 'one' }, { kind: k, shape: k === 'xint' || k === others[0] ? 'square' : 'one' }));
-    for (let i = 0; i < nHard; i++) {
-      hard.push({ kind: 'hard', shape: MW.choice(['one', 'one', 'one', 'square']) });
-      if (i > 0) plan.splice(plan.findIndex(q => q.kind === others[i] && q.shape === 'one'), 1);   // stay at ten
-    }
-    return p > 0 ? MW.shuffle(plan.concat(hard)) : MW.shuffle(plan).concat(hard);   // a new student gets the hard one last
+    const p = pHard(), nHard = Math.random() < p ? 2 : 1, other = MW.choice(['yint', 'axis', 'vertex']);
+    const plan = [{ kind: 'xint', shape: 'square' }, { kind: other, shape: 'square' }];
+    ['yint', 'axis', 'vertex'].forEach(k => { if (nHard === 1 || k !== other) plan.push({ kind: k, shape: 'one' }); });
+    if (nHard === 1) plan.push({ kind: 'xint', shape: 'one' }, { kind: 'which', shape: MW.choice(['one', 'one', 'square']) });
+    const hard = [];
+    for (let i = 0; i < nHard; i++) hard.push({ kind: 'hard', shape: MW.choice(['one', 'one', 'one', 'square']) });
+    return axisFirst(p > 0 ? MW.shuffle(plan.concat(hard)) : MW.shuffle(plan).concat(hard), q => q.kind);   // a new student gets the hard one last
   }
   const makeQ = s => (s.kind === 'which' ? makeWhich(s.shape) : s.kind === 'hard' ? makeHard(s.shape) : makeKind(s.kind, s.shape));
   const reviewQ = () => makeQ({ kind: Math.random() < pHard() ? 'hard' : MW.choice(KINDS.concat('which')), shape: MW.choice(['one', 'one', 'one', 'square']) });
@@ -651,13 +659,14 @@
   function practice(root, onExit) {
     const plan = roundPlan(), nHard = plan.filter(q => q.kind === 'hard').length;
     MW.ui.session(root, {
-      title: 'Standard and factored form', count: plan.length,
+      title: 'Standard and factored form', count: plan.length, weights: plan.map(q => (q.kind === 'hard' ? HARD_COUNTS : 1)),
       next: i => makeQ(plan[i]),
       onReview: () => explore(root, onExit),                          // offered after two misses in a row
       onFinish(results) {
-        const right = results.filter(r => r.ok).length;
-        root.innerHTML = '<div class="card"><h2>Practice complete</h2><p><strong>' + right + ' of ' + results.length + '</strong> correct.</p>' +
-          '<p class="muted">' + nHard + ' of ' + results.length + (nHard === 1 ? ' questions was a "type it all in" question' : ' questions were "type it all in" questions') + '. You will see more of these as you improve.</p>' +
+        const sum = f => results.reduce((t, r) => t + r[f], 0);
+        root.innerHTML = '<div class="card"><h2>Practice complete</h2><p><strong>' + sum('earned') + ' of ' + sum('points') + '</strong> correct.</p>' +
+          '<p class="muted">' + (nHard === 1 ? 'This round had one "type it all in" question, which counts as 3. You will see more of these as you improve.'
+            : 'This round had two "type it all in" questions, which count as 3 each.') + '</p>' +
           MW.ui.breakdown(results) +
           '<div class="row"><button type="button" class="primary" id="again">Practice again</button>' +
           '<button type="button" id="replay">Review the lesson</button><button type="button" id="home">Home</button></div></div>';

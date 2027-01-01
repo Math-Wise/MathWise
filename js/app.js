@@ -37,17 +37,20 @@
     let h = '';
     MW.concepts.TOPICS.forEach(topic => {
       const list = MW.concepts.LIST.filter(c => c.topic === topic.id);
+      if (!list.length) return;                                       // nothing planned for this topic yet
       let items = '';
       list.forEach(c => {
         const prog = MW.concepts.progress(c.id);
         const ready = MW.concepts.isReady(c.id);
-        items += '<li><button type="button" class="concept-link" data-go="concept/' + c.id + '">' +
+        items += '<li><button type="button" class="concept-link' + (c.bonus ? ' bonus' : '') + '" data-go="concept/' + c.id + '">' +
           '<span class="c-title">' + esc(c.title) + '</span>' +
+          (c.bonus ? '<span class="bonus-chip">Bonus</span>' : '') +
           (c.variant ? '<span class="tag-chip">' + esc(c.variant) + '</span>' : '') +
           '<span class="c-status small muted">' + (ready ? (prog.length ? prog.map(p => (c.tiers.length > 1 ? p.tier + ' ' : '') + p.correct + '/' + p.attempts + (c.tiers.length > 1 ? '' : ' correct')).join(' · ') : 'Ready') : 'Coming soon') + '</span>' +
           '</button></li>';
       });
-      h += '<details class="topic"><summary><strong>' + esc(topic.name) + '</strong> <span class="muted small">' + list.length + (list.length === 1 ? ' lesson' : ' lessons') + '</span></summary><ul class="concepts">' + items + '</ul></details>';
+      const main = list.filter(c => !c.bonus).length;
+      h += '<details class="topic"><summary><strong>' + esc(topic.name) + '</strong> <span class="muted small">' + main + (main === 1 ? ' lesson' : ' lessons') + (main < list.length ? ' + ' + (list.length - main) + ' bonus' : '') + '</span></summary><ul class="concepts">' + items + '</ul></details>';
     });
     return h;
   }

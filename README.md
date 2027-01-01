@@ -3,7 +3,7 @@
 Free math skill practice, concept lessons and daily review. No account needed.
 
 - **Skills:** quick, adaptive practice in arithmetic, estimation and algebraic equivalence.
-- **Concepts:** short lessons grouped by topic, from Functions to Calculus. Each one states its objective, teaches the idea, then checks understanding.
+- **Concepts:** short lessons grouped by topic, starting with Quadratic Functions. Each one states its objective, teaches the idea, then checks understanding.
 - **Daily review:** mixed questions from what you have already practiced, spaced out over days.
 
 ## Run it on your computer
