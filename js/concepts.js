@@ -18,11 +18,11 @@
     { id: 'rational', name: 'Rational Functions' },
     { id: 'radical', name: 'Radical Functions' },
     { id: 'explog', name: 'Exponential and Log Functions' },
-    { id: 'sequences', name: 'Sequences and Series' },
+    { id: 'linalg', name: 'Linear Algebra' },
     { id: 'geometry', name: 'Geometry' },
     { id: 'trig', name: 'Trigonometry' },
     { id: 'calculus', name: 'Calculus' },
-    { id: 'linalg', name: 'Linear Algebra' }
+    { id: 'sequences', name: 'Sequences and Series' }
   ];
 
   // [id, topic, title, variant?, extendsId?]
@@ -37,6 +37,7 @@
     ['a1-systems', 'linear', 'Solving systems of equations'],
 
     ['a1-quad-characteristics', 'quadratic', 'Introducing the Characteristics of Quadratics', '', '', ['skill']],   // one adaptive skill
+    ['a1-quad-forms', 'quadratic', 'Introducing Standard Form and Factored Form', '', '', ['skill']],
     ['a1-factoring', 'quadratic', 'Factoring trinomials', 'Leading coefficient 1'],
     ['a2-factoring', 'quadratic', 'Factoring trinomials', 'Leading coefficient not 1, and grouping', 'a1-factoring'],
     ['a1-complete-square', 'quadratic', 'Completing the square', 'Leading coefficient 1'],
@@ -104,7 +105,8 @@
   // What the student should be able to do after the lesson, shown before it starts.
   // Add one here for each lesson as it is built.
   const OBJECTIVES = {
-    'a1-quad-characteristics': 'You should be able to name and identify the characteristics of a quadratic graph.'
+    'a1-quad-characteristics': 'You should be able to name and identify the characteristics of a quadratic graph.',
+    'a1-quad-forms': 'You will be able to recognize quadratics in standard or factored form and identify some of the characteristics.'
   };
 
   const LIST = RAW.map(r => ({ id: r[0], topic: r[1], title: r[2], variant: r[3] || '', extendsId: r[4] || '', tiers: r[5] || ['easy', 'hard'], objective: OBJECTIVES[r[0]] || '' }));

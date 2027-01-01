@@ -22,6 +22,7 @@
      (called after each check). split: true puts the graph and the answers side by side. A sound plays on every check: soft chime if right, soft tone if not. */
   MW.ui.session = function (root, cfg) {
     const results = [];
+    let misses = 0;            // wrong answers in a row, for lessons that offer a review (cfg.onReview)
     let n = 0, q = null, answered = false, timer = null;
     const AUTO_MS = 1200;      // pause before moving on after a correct typed answer
 
@@ -130,7 +131,19 @@
         root.querySelectorAll('#f button').forEach(b => { b.disabled = true; });
       }
       if (q.afterCheck) q.afterCheck(ok, picked, root);         // e.g. redraw the graph with the answers marked
-      const nb = root.querySelector('#nextq'); nb.hidden = false; nb.focus();
+      const nb = root.querySelector('#nextq'); nb.hidden = false;
+      misses = ok ? 0 : misses + 1;
+      if (cfg.onReview && misses >= 2) {
+        misses = 0;
+        nb.parentNode.insertAdjacentHTML('beforebegin', '<div class="confirm" id="offer"><p><strong>That is two in a row.</strong> Would you like to review the lesson? The answers you have given so far are already counted.</p>' +
+          '<div class="row"><button type="button" class="primary" id="rv-yes">Review the lesson</button><button type="button" id="rv-no">Keep practicing</button></div></div>');
+        nb.hidden = true;                                       // choose first; "Keep practicing" moves on
+        root.querySelector('#rv-yes').addEventListener('click', cfg.onReview);
+        root.querySelector('#rv-no').addEventListener('click', advance);
+        root.querySelector('#rv-no').focus();
+        return;
+      }
+      nb.focus();
       // Typed answers that are right move on by themselves; wrong ones wait so the
       // student can read the explanation. If the screen changed meanwhile, do nothing.
       if (ok && q.kind === 'input') {

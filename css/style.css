@@ -238,3 +238,75 @@ svg.qg .rv .axisline { stroke-width: calc(3px / var(--z, 1)); }
   .split .qgraph .eq { font-size: 1rem; }
   .eqrow .zoomreset { font-size: .72rem; padding: 3px 6px; }
 }
+
+/* standard and factored form lesson */
+:root { --h1: #b3541e; --h2: #8e3bb0; }
+@media (prefers-color-scheme: dark) { :root { --h1: #ffab6b; --h2: #dc9bf5; } }
+.forms { display: grid; gap: 6px; margin: 0 0 10px; }
+.form { display: flex; align-items: center; gap: 4px 12px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); }
+.form.look { border-color: var(--h1); }
+.flabel { flex: none; width: 7em; font-size: .85rem; color: var(--muted); }
+.feq { white-space: nowrap; font-size: 1.15rem; }
+.op { margin: 0 .22em; }
+.pc { border-radius: 5px; padding: 1px 2px; border-bottom: 3px solid transparent; }
+.pc.h1 { color: var(--h1); border-color: var(--h1); background: color-mix(in srgb, var(--h1) 16%, transparent); }
+.pc.h2 { color: var(--h2); border-color: var(--h2); background: color-mix(in srgb, var(--h2) 16%, transparent); }
+svg.qg .mk.h1 .dot { fill: var(--h1); } svg.qg .mk.h1 .axisline { stroke: var(--h1); } svg.qg .mk.h1 .hl { fill: var(--h1); }
+svg.qg .mk.h2 .dot { fill: var(--h2); } svg.qg .mk.h2 .axisline { stroke: var(--h2); } svg.qg .mk.h2 .hl { fill: var(--h2); }
+svg.qg .mk.good .dot { fill: var(--good); } svg.qg .mk.good .axisline { stroke: var(--good); } svg.qg .mk.good .hl { fill: var(--good); }
+svg.qg .mk .hl { font-size: calc(16px / var(--z, 1)); }
+svg.qg .mk .axisline { stroke-width: calc(3px / var(--z, 1)); }
+svg.qg .mk .dot { transform-box: fill-box; transform-origin: center; transform: scale(calc(1 / var(--z, 1))); }
+.split .qgraph .graphname { font-size: .85rem; color: var(--muted); }
+.partline { margin: 6px 0; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kinds button { padding: 9px 8px; }
+.nb { white-space: nowrap; }
+.kinds button.tried::after { content: " \2713"; color: var(--good); }
+.kinds button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.why { margin-top: 6px; line-height: 1.75; }
+.confirm { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+.confirm p { margin: 0 0 8px; }
+.confirm button { padding: 7px 14px; }
+.hints { margin: 8px 0; padding-left: 1.4rem; }
+.hints li { margin: 5px 0; }
+#ex textarea { width: 100%; font: inherit; margin-top: 6px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); resize: vertical; }
+#ex p { margin: 2px 0 6px; }
+.mine { border-left: 4px solid var(--line); padding: 2px 12px; margin: 8px 0; overflow-wrap: anywhere; }
+.closest { margin: 10px 0 6px; }
+.ways { display: grid; gap: 6px; }
+.ways button { text-align: left; padding: 8px 12px; }
+.ways button.chosen { opacity: 1; border-color: var(--good); background: var(--good-soft); }
+.ways button.fix { opacity: 1; border-color: var(--bad); background: var(--bad-soft); }
+.recap { padding-left: 1.2rem; line-height: 1.9; }
+/* here the equations matter as much as the graph: leave room for both */
+.split:has(.qgraph .forms) #gwrap { max-width: max(230px, min(400px, calc(100vh - 375px))); }
+@media (max-width: 719px) {
+  .split:has(.forms) .qgraph { position: static; }
+  .qside > #forms { position: sticky; top: 0; z-index: 1; background: var(--card); padding: 4px 0; }
+  .split:has(.qgraph .forms) #gwrap { max-width: max(210px, min(100%, 38vh)); }
+  .form { padding: 4px 10px; }
+  .flabel { width: 5em; font-size: .75rem; line-height: 1.2; }
+  .feq { font-size: 1.1rem; }
+}
+.split:has(.forms) .feedback { line-height: 1.8; }
+
+/* clickable equations and the pop-ups that explain each form */
+button.form { width: 100%; text-align: left; color: var(--ink); }
+@media (max-width: 719px) { .forms { grid-template-columns: minmax(0, 1fr); } button.form { gap: 4px 6px; padding: 4px 8px; } .tap .flabel { width: 4.6em; } }
+button.form:hover { border-color: var(--accent); }
+.fhelp { flex: none; margin-left: auto; width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; border-radius: 50%; font-size: .85rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+.popup { width: min(460px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
+.popup::backdrop { background: rgba(10, 14, 22, .55); }
+.popup-in { padding: 20px; }
+.popup h3 { margin: 0 0 8px; font-size: 1.3rem; }
+.popup p { margin: 10px 0; }
+.popup-eq { font-size: 1.25rem; margin: 6px 0; }
+.popup-own { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+
+/* hint button: yellow, and brighter with a pulse after more than one wrong answer */
+.hintbtn { background: #ffd84d; border-color: #d9a900; color: #2b2200; font-weight: 600; }
+.hintbtn:hover { background: #ffcd1f; }
+.hintbtn.nudge { background: #ffc400; border-color: #a87700; box-shadow: 0 0 0 4px rgba(255, 196, 0, .45); transform: scale(1.06); animation: nudge 1.1s ease-in-out 4; }
+@keyframes nudge { 50% { box-shadow: 0 0 0 10px rgba(255, 196, 0, .2); } }
+@media (prefers-reduced-motion: reduce) { .hintbtn.nudge { animation: none; } }

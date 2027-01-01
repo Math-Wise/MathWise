@@ -126,7 +126,7 @@
   const VW = 16 * S + ML + MR, VH = 16 * S + MT + MB;
 
   function view(m) {                                                  // x from -8 to 8; y window holds every feature
-    const lo = Math.min(m.k, m.c, 0), hi = Math.max(m.k, m.c, 0);
+    const lo = Math.floor(Math.min(m.k, m.c, 0)), hi = Math.ceil(Math.max(m.k, m.c, 0));   // whole numbers, even for a fraction vertex
     let ylo, yhi;
     if (m.a > 0) { ylo = lo - 3; yhi = ylo + 16; } else { yhi = hi + 3; ylo = yhi - 16; }
     return { ylo, yhi };
@@ -153,12 +153,23 @@
         ? '<line class="axisline" x1="' + X(w.x) + '" y1="' + MT + '" x2="' + X(w.x) + '" y2="' + bottom + '"/>'
         : '<circle class="dot" cx="' + X(w.x) + '" cy="' + Y(w.y) + '" r="8"/>') + '</g>';
     });
-    if (o.hideCurve) return s + '</svg>';
+    // Labeled marks for other lessons: {type:'pt'|'axis', x, y, cls, label, place}. cls sets the color.
+    const extra = (o.marks || []).slice().sort((p, q) => (p.type === 'axis' ? 0 : 1) - (q.type === 'axis' ? 0 : 1)).map(k => {
+      const x = X(k.x), text = (tx, ty, an) => (k.label ? '<text class="hl" x="' + tx + '" y="' + ty + '" text-anchor="' + an + '">' + esc(k.label) + '</text>' : '');
+      if (k.type === 'axis') {
+        return '<g class="mk ' + k.cls + '"><line class="axisline" x1="' + x + '" y1="' + MT + '" x2="' + x + '" y2="' + bottom + '"/>' +
+          text(x + (k.x < 0 ? -8 : 8), m.a > 0 ? bottom - 8 : MT + 16, k.x < 0 ? 'end' : 'start')   // on the side away from the y-axis + '</g>';
+      }
+      const y = Y(k.y), side = k.x < 0 ? -1 : 1, at = { vertex: [x + 10 * side, y + (m.a > 0 ? 26 : -14), side < 0 ? 'end' : 'start'], below: [x, y + (m.a > 0 ? 28 : -16), 'middle'], rootL: [x - 8, y + (m.a > 0 ? 38 : -14), 'end'], rootR: [x + 8, y + (m.a > 0 ? 38 : -14), 'start'], left: [x - 40, y + 5, 'end'] }[k.place] || [x, y - 14, 'middle'];
+      return '<g class="mk ' + k.cls + '"><circle class="dot" cx="' + x + '" cy="' + y + '" r="8"/>' + text(at[0], at[1], at[2]) + '</g>';
+    }).join('');
+    if (o.hideCurve) return s + extra + '</svg>';
 
     let pts = '';
     for (let i = 0; i <= 320; i++) { const x = -8 + i * 0.05; pts += X(x).toFixed(1) + ',' + Y(m.a * x * x + m.b * x + m.c).toFixed(1) + ' '; }
     s += '<polyline class="curve" clip-path="url(#qclip)" points="' + pts + '"/>';
 
+    s += extra;
     // After a check the graph carries no text at all, only marks: the true characteristics in green
     // (the axis of symmetry, the vertex, the roots and the y-intercept)...
     if (o.reveal) {
@@ -219,7 +230,8 @@
      Used wherever a click has no other job: the read-the-graph questions, and every finished graph. */
   const ZOOM = 2;
   function wireZoom(root, m) {
-    const wrap = root.querySelector('#gwrap'), btn = root.querySelector('#zoomreset'), g = view(m);
+    const wrap = root.querySelector('#gwrap'), btn = root.querySelector('#zoomreset');
+    let g = view(m);
     const X = x => ML + (x + 8) * S, Y = y => MT + (g.yhi - y) * S;
     const keep = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     let z = 1, left = 0, top = 0;                                     // zoom level and the corner of what is showing
@@ -270,6 +282,7 @@
     }
     // Call after the graph is redrawn (when answers are checked): start again from the full view.
     wrap.fresh = () => { drop(); z = 1; left = 0; top = 0; wrap.dataset.full = wrap.innerHTML; show(); };
+    wrap.setView = n => { g = view(n); wrap.fresh(); };               // for a new quadratic in the same graph
     wrap.tabIndex = 0;
     wrap.setAttribute('role', 'button');
     wrap.addEventListener('click', e => {
@@ -756,6 +769,6 @@
     root.querySelector('#replay').addEventListener('click', () => hunt(root, onExit));
   }
 
-  MW.quad = { roundFormats, model, POOL, pickModel, roundSpecs, reviewSpec, pHard, makeQ, graphSVG, huntSpots, stdTex, gradeEasy, gradeHard, showAnswers, SKILL };
+  MW.quad = { roundFormats, wireZoom, view, model, POOL, pickModel, roundSpecs, reviewSpec, pHard, makeQ, graphSVG, huntSpots, stdTex, gradeEasy, gradeHard, showAnswers, SKILL };
   MW.concepts.register(ID, { start, makeQuestion: () => makeQ(reviewSpec()) });
 })();

@@ -20,7 +20,8 @@ Download the files and open `index.html` in a web browser. There is nothing to i
 | `js/ui.js` | The question screens, and how question types unlock |
 | `js/arithmetic.js`, `js/estimation.js`, `js/equivalence.js` | The three skills |
 | `js/concepts.js` | The list of concept lessons, their topics and objectives |
-| `js/quadratics.js` | Lesson: characteristics of quadratics |
+| `js/quadratics.js` | Lesson: characteristics of quadratics, and the graph drawing and zoom other lessons share |
+| `js/quadforms.js` | Lesson: standard form and factored form |
 | `js/review.js` | Daily review |
 | `js/app.js` | Home page and navigation |
 | `archive/` | Older activities no longer on the site |
