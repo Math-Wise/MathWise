@@ -37,7 +37,10 @@
     let h = '';
     MW.concepts.TOPICS.forEach(topic => {
       const list = MW.concepts.LIST.filter(c => c.topic === topic.id);
-      if (!list.length) return;                                       // nothing planned for this topic yet
+      if (!list.length) {                                             // a topic waiting for its first lesson
+        h += '<details class="topic"><summary><strong>' + esc(topic.name) + '</strong> <span class="muted small">Coming soon</span></summary><p class="topic-empty muted">Lessons for this topic are on the way.</p></details>';
+        return;
+      }
       let items = '';
       list.forEach(c => {
         const prog = MW.concepts.progress(c.id);

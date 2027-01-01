@@ -26,7 +26,7 @@
   ];
 
   // [id, topic, title, variant?, extendsId?, tiers?]  Lessons show on the home page in this order.
-  // A topic shows there once it has at least one lesson in this list.
+  // A topic with no lessons in this list still shows there, marked "Coming soon".
   const RAW = [
     ['a1-quad-characteristics', 'quadratic', 'Introducing the Characteristics of Quadratics', '', '', ['skill']],   // one adaptive skill
     ['a1-quad-forms', 'quadratic', 'Introducing Standard Form and Factored Form', '', '', ['skill']],
